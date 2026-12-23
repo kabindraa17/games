@@ -2,111 +2,94 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0F0F1A">
-  <title>Color Switch — Gate Matcher</title>
-  <meta name="description" content="A fast-paced neon arcade game: match your orb's color to pass through spinning rings, sliding bars, and rotating cross gates.">
+  <title>Arcade — Kabindra Karki</title>
+  <meta name="description" content="Small browser arcade games built with zero external assets: Color Switch and Shade Odd-One-Out.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/hub.css">
 </head>
 <body>
-  <main class="stage">
-    <div class="cabinet" id="cabinet">
-      <canvas id="game-canvas" aria-label="Color Switch arcade game canvas"></canvas>
-
-      <!-- Minimal In-Game HUD -->
-      <header class="hud" id="hud" aria-live="off">
-        <div class="score-readout" id="hud-score" hidden aria-label="Current score">0</div>
-        <button
-          class="icon-btn mute-btn"
-          id="mute-btn"
-          type="button"
-          aria-label="Mute sound effects"
-          aria-pressed="false"
-          title="Toggle sound (M)"
-        >
-          <svg class="icon-sound-on" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M11 5L6 9H2v6h4l5 4V5z"/>
-            <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
-            <path d="M18.5 5.5a9 9 0 0 1 0 13"/>
-          </svg>
-          <svg class="icon-sound-off" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M11 5L6 9H2v6h4l5 4V5z"/>
-            <path d="M22 9l-6 6"/>
-            <path d="M16 9l6 6"/>
-          </svg>
-        </button>
-      </header>
-
-      <!-- Start Screen Overlay -->
-      <section class="overlay overlay-start" id="screen-start" aria-labelledby="game-title">
-        <a class="back-link" href="https://kabindraa17.github.io" title="Back to Kabindra Karki's portfolio">
-          <span aria-hidden="true">←</span> Portfolio
-        </a>
-
-        <div class="start-center">
-          <p class="eyebrow">ARCADE</p>
-          <h1 class="title" id="game-title">
-            <span class="t-c1">C</span><span class="t-c2">O</span><span class="t-c3">L</span><span class="t-c4">O</span><span class="t-c1">R</span>
-            <span class="title-break">SWITCH</span>
-          </h1>
-          <p class="subtitle">Gate Matcher</p>
-
-          <div class="best-pill" id="start-best-wrap" hidden>
-            <span class="best-label">BEST</span>
-            <strong class="best-val" id="start-best">0</strong>
-          </div>
-        </div>
-
-        <div class="start-actions">
-          <button class="play-btn" id="play-btn" type="button">
-            <span class="play-ring" aria-hidden="true"></span>
-            <span class="play-label">TAP TO PLAY</span>
-          </button>
-          <p class="controls-hint">Tap, click, or press <kbd>Space</kbd> to bounce</p>
-        </div>
-      </section>
-
-      <!-- First-Jump Prompt (shown briefly at run start until first tap) -->
-      <div class="tap-prompt" id="tap-prompt" hidden aria-hidden="true">
-        <span>TAP OR SPACE</span>
-      </div>
-
-      <!-- Game Over Overlay -->
-      <section class="overlay overlay-gameover" id="screen-gameover" hidden aria-labelledby="gameover-title">
-        <div class="gameover-card">
-          <div class="new-best-badge" id="new-best-badge" hidden>NEW BEST</div>
-          <h2 class="gameover-title" id="gameover-title">GAME OVER</h2>
-
-          <div class="score-panel">
-            <div class="score-stat">
-              <span class="stat-label">SCORE</span>
-              <strong class="stat-value" id="final-score">0</strong>
-            </div>
-            <div class="stat-divider" aria-hidden="true"></div>
-            <div class="score-stat">
-              <span class="stat-label">BEST</span>
-              <strong class="stat-value stat-best" id="final-best">0</strong>
-            </div>
-          </div>
-
-          <button class="retry-btn" id="retry-btn" type="button">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
-              <path d="M3 3v5h5"/>
-            </svg>
-            <span>RETRY</span>
-          </button>
-          <p class="controls-hint" id="retry-hint">Press <kbd>Space</kbd> or <kbd>Enter</kbd></p>
-        </div>
-
-        <a class="back-link back-link-bottom" href="https://kabindraa17.github.io">
-          <span aria-hidden="true">←</span> Back to Portfolio
-        </a>
-      </section>
+  <header class="top">
+    <div class="wrap bar">
+      <a class="back" href="https://kabindraa17.github.io">
+        <span aria-hidden="true">←</span> Kabindra Karki
+      </a>
+      <a class="gh" href="https://github.com/kabindraa17/games" target="_blank" rel="noopener">
+        GitHub <span aria-hidden="true">↗</span>
+      </a>
     </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="eyebrow">PLAYABLE EXPERIMENTS</p>
+      <h1>Mini Arcade</h1>
+      <p class="lede">Fast, single-screen browser games built in vanilla HTML, CSS, JavaScript, and procedural Web Audio — zero external assets.</p>
+    </section>
+
+    <section class="grid" aria-label="Games">
+      <a class="game-card" href="color-switch/">
+        <div class="preview preview-cs" aria-hidden="true">
+          <svg viewBox="0 0 120 120">
+            <g class="cs-ring">
+              <path d="M60 16 A44 44 0 0 1 104 60" stroke="#00E5FF"/>
+              <path d="M104 60 A44 44 0 0 1 60 104" stroke="#FF007F"/>
+              <path d="M60 104 A44 44 0 0 1 16 60" stroke="#FFC400"/>
+              <path d="M16 60 A44 44 0 0 1 60 16" stroke="#9D4EDD"/>
+            </g>
+            <circle class="cs-orb" cx="60" cy="64" r="10"/>
+          </svg>
+        </div>
+        <div class="card-body">
+          <div class="meta">
+            <span class="tag">Canvas · Reflex</span>
+            <span class="best" data-best-key="color_switch_gate_matcher_best_v1" hidden></span>
+          </div>
+          <h2>Color Switch</h2>
+          <p>Bounce a glowing orb through spinning rings, double concentric gates, sliding bars, and rotating crosses matching your color.</p>
+          <span class="play-cta">Play now <span aria-hidden="true">→</span></span>
+        </div>
+      </a>
+
+      <a class="game-card" href="shade-odd-one-out/">
+        <div class="preview preview-shade" aria-hidden="true">
+          <div class="shade-grid">
+            <i></i><i></i><i></i>
+            <i></i><i class="odd"></i><i></i>
+            <i></i><i></i><i></i>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="meta">
+            <span class="tag">HSL · Perception</span>
+            <span class="best" data-best-key="shade_odd_best_classic_v1" hidden></span>
+          </div>
+          <h2>Shade Odd-One-Out</h2>
+          <p>Spot the one tile with a subtly different shade before the 60-second timer runs out — or test your focus in Sudden Death mode.</p>
+          <span class="play-cta">Play now <span aria-hidden="true">→</span></span>
+        </div>
+      </a>
+    </section>
   </main>
 
-  <script type="module" src="js/main.js"></script>
+  <footer class="wrap foot">
+    <p>Built by <a href="https://kabindraa17.github.io">Kabindra Karki</a> · Progress saved locally in your browser.</p>
+  </footer>
+
+  <script>
+    // Read saved local high scores for each game if present.
+    document.querySelectorAll('[data-best-key]').forEach(el => {
+      try {
+        const val = Number.parseInt(localStorage.getItem(el.dataset.bestKey) || '0', 10);
+        if (val > 0) {
+          el.textContent = `Best: ${val}`;
+          el.hidden = false;
+        }
+      } catch {
+        // Ignore storage errors.
+      }
+    });
+  </script>
 </body>
 </html>

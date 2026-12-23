@@ -1,16 +1,15 @@
-# Color Switch — Gate Matcher
+# Mini Arcade — Kabindra Karki
 
-A fast-paced neon arcade game built with HTML5 Canvas, vanilla ES modules, CSS, and procedural Web Audio sound effects — zero external assets and zero build step.
+Browser arcade games built with plain HTML5, CSS, vanilla ES modules, and procedural Web Audio — zero external assets and zero build step.
 
 Live at https://kabindraa17.github.io/games/ · Portfolio at https://kabindraa17.github.io.
 
-## Play
+## Games
 
-- **Tap / Click / Space / Up / W**: Bounce the orb upward
-- **Match colors**: Pass only through obstacle segments matching your orb's color
-- **Color Switchers**: Collect spinning rainbow nodes between gates to switch to a color guaranteed to appear on the next obstacle
-- **Bonus stars**: Grab stars spinning inside rings for extra points
-- **M**: Toggle sound effects
+1. **[Color Switch — Gate Matcher](https://kabindraa17.github.io/games/color-switch/)** (`color-switch/`)
+   - HTML5 Canvas arcade game with 4 procedural obstacle patterns (rotating rings, opposite-spinning double concentric rings, sliding bars, off-center cross gates), color-guarantee switchers, bonus stars, particle bursts, and Web Audio sound effects.
+2. **[Shade Odd-One-Out](https://kabindraa17.github.io/games/shade-odd-one-out/)** (`shade-odd-one-out/`)
+   - Kuku Kube-style HSL color-perception challenge with Classic (60s countdown + `-3s` wrong-tap penalty) and Sudden Death modes, smooth grid (`2×2` → `8×8`) and lightness delta scaling, end-of-round reveal, accuracy & Vision Rank stats, and Web Audio marimba chimes.
 
 ## Run locally
 
@@ -21,23 +20,3 @@ python3 -m http.server 8001
 ```
 
 Then open http://localhost:8001.
-
-## Architecture
-
-```
-index.html         Portrait arcade frame, HUD, Start & Game Over overlays
-favicon.svg        Procedural 4-color neon ring icon
-css/style.css      Responsive mobile-first portrait layout & neon styling
-js/
-  constants.js     Logical world dimensions, 4-color palette, physics tuning
-  sound.js         SoundManager — procedural Web Audio synth effects
-  player.js        Player — glowing orb, trail, gravity, squash-and-stretch
-  obstacles.js     Obstacle base + RotatingRing, DoubleConcentricRing, SlidingBar, CrossGate
-  entities.js      ColorSwitcher, CollectibleStar, Particle, PulseRing, FloatingScore
-  game.js          Game loop (update/render), one-way camera, difficulty curve, recycling
-  main.js          HiDPI canvas scaling, DOM UI bindings, input & RAF loop
-```
-
-## Deploy
-
-Push to a `games` repository under `kabindraa17` and enable GitHub Pages on `main` (root) to serve it at `https://kabindraa17.github.io/games/`.

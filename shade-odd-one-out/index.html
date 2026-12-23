@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#121218">
+  <title>Shade Odd-One-Out</title>
+  <meta name="description" content="A clean HSL color-perception game: spot the tile with a slightly different shade before time runs out.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="shell">
+    <!-- Top Bar / In-Game HUD -->
+    <header class="topbar">
+      <a class="back-pill" id="back-link" href="../" title="Back to all games">
+        <span aria-hidden="true">←</span> Games
+      </a>
+
+      <div class="hud-stats" id="hud-stats" hidden>
+        <div class="stat-chip">
+          <span class="chip-label">SCORE</span>
+          <strong class="chip-val" id="hud-score">0</strong>
+        </div>
+        <div class="stat-chip streak-chip" id="hud-streak-wrap" hidden>
+          <span class="chip-label">STREAK</span>
+          <strong class="chip-val" id="hud-streak">0×</strong>
+        </div>
+      </div>
+
+      <button
+        class="icon-btn mute-btn"
+        id="mute-btn"
+        type="button"
+        aria-label="Mute sound effects"
+        aria-pressed="false"
+        title="Toggle sound (M)"
+      >
+        <svg class="icon-sound-on" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+          <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+          <path d="M18.5 5.5a9 9 0 0 1 0 13"/>
+        </svg>
+        <svg class="icon-sound-off" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+          <path d="M22 9l-6 6"/>
+          <path d="M16 9l6 6"/>
+        </svg>
+      </button>
+    </header>
+
+    <!-- Timer Bar (visible during play) -->
+    <section class="timer-section" id="timer-section" hidden aria-label="Round timer">
+      <div class="timer-row">
+        <span class="mode-badge" id="hud-mode-label">CLASSIC</span>
+        <span class="grid-badge" id="hud-grid-label">2 × 2</span>
+        <strong class="timer-num" id="hud-timer">60.0s</strong>
+      </div>
+      <div class="timer-track" id="timer-track">
+        <div class="timer-fill" id="timer-fill"></div>
+      </div>
+    </section>
+
+    <!-- Main Center Stage -->
+    <section class="arena">
+      <!-- Start Screen -->
+      <div class="panel panel-start" id="screen-start">
+        <div class="demo-swatch" aria-hidden="true">
+          <i></i><i></i><i></i><i class="demo-odd"></i>
+        </div>
+
+        <h1 class="game-title">Shade Odd-One-Out</h1>
+        <p class="game-desc">Tap the tile with a slightly different shade.</p>
+
+        <div class="mode-toggle" role="radiogroup" aria-label="Game mode" id="mode-toggle">
+          <button class="mode-btn" type="button" data-mode="classic" role="radio" aria-checked="true">
+            <strong>Classic</strong>
+            <small>60s · −3s penalty</small>
+          </button>
+          <button class="mode-btn" type="button" data-mode="sudden-death" role="radio" aria-checked="false">
+            <strong>Sudden Death</strong>
+            <small>1 mistake ends run</small>
+          </button>
+        </div>
+
+        <div class="best-badge" id="start-best-wrap" hidden>
+          <span>BEST</span>
+          <strong id="start-best">0</strong>
+        </div>
+
+        <button class="primary-btn" id="play-btn" type="button">PLAY</button>
+      </div>
+
+      <!-- Active Game Board -->
+      <div class="board-wrap" id="board-wrap" hidden>
+        <div class="board" id="board" role="grid" aria-label="Color shade grid"></div>
+        <div class="fx-layer" id="fx-layer" aria-hidden="true"></div>
+      </div>
+
+      <!-- Game Over Summary -->
+      <div class="panel panel-gameover" id="screen-gameover" hidden>
+        <div class="new-best-pill" id="new-best-pill" hidden>NEW BEST</div>
+
+        <div class="rank-block">
+          <div class="rank-icon" id="rank-icon" aria-hidden="true"></div>
+          <p class="rank-kicker">VISION RANK</p>
+          <h2 class="rank-title" id="rank-title">Hawk</h2>
+          <p class="rank-sub" id="rank-sub">Spotting subtle shifts from afar.</p>
+        </div>
+
+        <div class="summary-grid">
+          <div class="summary-cell">
+            <span class="sum-label">SCORE</span>
+            <strong class="sum-val" id="final-score">0</strong>
+          </div>
+          <div class="summary-cell">
+            <span class="sum-label">BEST</span>
+            <strong class="sum-val sum-accent" id="final-best">0</strong>
+          </div>
+          <div class="summary-cell">
+            <span class="sum-label">ACCURACY</span>
+            <strong class="sum-val" id="final-accuracy">0%</strong>
+          </div>
+          <div class="summary-cell">
+            <span class="sum-label">BEST STREAK</span>
+            <strong class="sum-val" id="final-streak">0</strong>
+          </div>
+        </div>
+
+        <div class="gameover-actions">
+          <button class="primary-btn" id="play-again-btn" type="button">PLAY AGAIN</button>
+          <button class="ghost-btn" id="change-mode-btn" type="button">Change mode</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

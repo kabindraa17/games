@@ -1,0 +1,285 @@
+/* Mini Arcade Hub — clean dark styling shared across games */
+
+:root {
+  --bg: #0F0F1A;
+  --card: #161626;
+  --line: rgba(255, 255, 255, 0.1);
+  --text: #F4F6FF;
+  --muted: rgba(244, 246, 255, 0.66);
+  --cyan: #00E5FF;
+  --magenta: #FF007F;
+  --amber: #FFC400;
+  --violet: #9D4EDD;
+  --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background: radial-gradient(circle at 50% 0%, #191933 0%, var(--bg) 55%);
+  color: var(--text);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+.wrap {
+  width: min(920px, calc(100% - 32px));
+  margin-inline: auto;
+}
+
+.top {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(15, 15, 26, 0.8);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 60px;
+}
+
+.back, .gh {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 8px 12px;
+  border-radius: 999px;
+  transition: color 0.2s, background 0.2s;
+}
+
+.back:hover, .gh:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.hero {
+  padding: 52px 0 34px;
+}
+
+.eyebrow {
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  color: var(--cyan);
+}
+
+.hero h1 {
+  margin: 0 0 12px;
+  font-size: clamp(32px, 6vw, 46px);
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+
+.lede {
+  margin: 0;
+  max-width: 58ch;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 22px;
+  padding-bottom: 54px;
+}
+
+.game-card {
+  display: flex;
+  flex-direction: column;
+  text-decoration: none;
+  color: inherit;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  overflow: hidden;
+  transition: transform 0.28s var(--ease), border-color 0.25s, box-shadow 0.3s;
+}
+
+.game-card:hover {
+  transform: translateY(-5px);
+  border-color: rgba(255, 255, 255, 0.24);
+  box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.8);
+}
+
+.game-card:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 3px;
+}
+
+.preview {
+  height: 196px;
+  display: grid;
+  place-items: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.preview-cs {
+  background: linear-gradient(135deg, #0d0d1c, #241547 55%, #0c3557);
+}
+
+.preview-cs svg {
+  width: 120px;
+  height: 120px;
+  overflow: visible;
+}
+
+.cs-ring {
+  fill: none;
+  stroke-width: 11;
+  stroke-linecap: butt;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spin 6s linear infinite;
+}
+
+.cs-orb {
+  fill: #00E5FF;
+  filter: drop-shadow(0 0 8px #00E5FF);
+  animation: bob 1.7s ease-in-out infinite;
+}
+
+.preview-shade {
+  background: linear-gradient(135deg, #121218, #1c2432 55%, #162a2a);
+}
+
+.shade-grid {
+  width: 118px;
+  height: 118px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  padding: 8px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.shade-grid i {
+  display: block;
+  border-radius: 7px;
+  background: hsl(172, 65%, 48%);
+  transition: transform 0.25s var(--ease);
+}
+
+.shade-grid i.odd {
+  background: hsl(172, 65%, 64%);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25);
+  animation: pulse-tile 2.2s ease-in-out infinite;
+}
+
+.game-card:hover .shade-grid i.odd {
+  transform: scale(1.08);
+}
+
+.card-body {
+  padding: 22px 24px 24px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.tag {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.best {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 196, 0, 0.14);
+  border: 1px solid rgba(255, 196, 0, 0.32);
+  color: var(--amber);
+}
+
+.card-body h2 {
+  margin: 0 0 8px;
+  font-size: 23px;
+}
+
+.card-body p {
+  margin: 0 0 20px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.play-cta {
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--cyan);
+}
+
+.play-cta span {
+  transition: transform 0.2s var(--ease);
+}
+
+.game-card:hover .play-cta span {
+  transform: translateX(4px);
+}
+
+.foot {
+  padding: 18px 0 36px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.foot a {
+  color: var(--text);
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes bob {
+  0%, 100% { transform: translateY(4px); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes pulse-tile {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-ring, .cs-orb, .shade-grid i.odd {
+    animation: none !important;
+  }
+}
