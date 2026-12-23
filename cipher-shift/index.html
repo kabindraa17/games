@@ -17,7 +17,7 @@
         <a class="icon-link" href="../" aria-label="Back to Mini Arcade" title="All Games">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
         </a>
-        <button class="icon-btn" id="rules-btn" type="button" aria-label="Tutorial and settings" title="How to play & settings">
+        <button class="icon-btn" id="rules-btn" type="button" aria-label="Rules and settings" title="Rules & settings">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="12" cy="12" r="9"/>
             <path d="M9.6 9.2a2.5 2.5 0 0 1 4.8.8c0 1.6-2.4 2-2.4 3.5"/>
@@ -32,9 +32,6 @@
       </div>
 
       <div class="header-right">
-        <button class="mode-pill" id="mode-btn" type="button" title="Switch between Daily and Practice mode">
-          Practice
-        </button>
         <button class="icon-btn mute-btn" id="mute-btn" type="button" aria-label="Mute sound effects" aria-pressed="false" title="Toggle sound">
           <svg class="icon-sound-on" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M11 5L6 9H2v6h4l5 4V5z"/>
@@ -49,6 +46,16 @@
         </button>
       </div>
     </header>
+
+    <!-- Mode Bar: Daily / Practice / Guided Tutorial -->
+    <nav class="mode-bar" aria-label="Game mode">
+      <button class="mode-tab" id="tab-daily" type="button" data-mode="daily" aria-pressed="true">Daily</button>
+      <button class="mode-tab" id="tab-practice" type="button" data-mode="practice" aria-pressed="false">Practice</button>
+      <button class="mode-tab mode-tab-tut" id="tab-tutorial" type="button" data-mode="tutorial" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L2 8l10 5 10-5-10-5z"/><path d="M6 10.5V16c0 1.8 2.7 3.2 6 3.2s6-1.4 6-3.2v-5.5"/></svg>
+        <span>Tutorial</span>
+      </button>
+    </nav>
 
     <!-- Thermal Scale & Arrow Direction Legend -->
     <section class="legend" aria-label="Thermal distance key">
@@ -66,6 +73,15 @@
         <span class="dot" aria-hidden="true">·</span>
         <span><b>▼</b> toward A</span>
       </div>
+    </section>
+
+    <!-- Guided Tutorial Coach Banner (visible only in Tutorial mode) -->
+    <section class="coach" id="coach-banner" hidden aria-live="polite">
+      <div class="coach-top">
+        <span class="coach-step" id="coach-step">TRY 1 OF 6 · COLD &amp; HOT</span>
+        <button class="coach-fill-btn" id="coach-fill-btn" type="button">Fill TABBY</button>
+      </div>
+      <p class="coach-msg" id="coach-msg"></p>
     </section>
 
     <!-- Toast Notification -->
@@ -91,140 +107,86 @@
     <section class="keyboard" id="keyboard" aria-label="On-screen keyboard"></section>
   </div>
 
-  <!-- Interactive 3-Step Tutorial & Settings Modal -->
+  <!-- Quick Rules & Settings Modal -->
   <div class="modal-backdrop" id="rules-modal" hidden role="dialog" aria-modal="true" aria-labelledby="rules-heading">
-    <div class="modal-card tutorial-card">
+    <div class="modal-card">
       <button class="modal-close" type="button" data-close="rules-modal" aria-label="Close">×</button>
+      <p class="modal-kicker">DECODER BRIEFING</p>
+      <h2 id="rules-heading">How to Play</h2>
+      <p class="modal-copy">
+        Crack the 5-letter word in <strong>6 attempts</strong>. Each column is independent—tiles show the
+        <strong>alphabetical distance</strong> from the secret letter in that exact slot.
+      </p>
 
-      <div class="tut-top">
-        <p class="modal-kicker" id="tut-step-kicker">TUTORIAL · 1 OF 3</p>
-        <div class="tut-dots" id="tut-dots" aria-hidden="true">
-          <i class="on"></i><i></i><i></i>
+      <div class="example-list">
+        <div class="ex-item">
+          <span class="ex-tile is-exact">M</span>
+          <p><strong>Exact (0)</strong> — Locked in!</p>
+        </div>
+        <div class="ex-item">
+          <span class="ex-tile is-hot">K<small class="pip">▲</small></span>
+          <p><strong>Hot (1–2)</strong> — 1–2 letters away (L or M).</p>
+        </div>
+        <div class="ex-item">
+          <span class="ex-tile is-warm">R<small class="pip">▼</small></span>
+          <p><strong>Warm (3–6)</strong> — 3–6 letters earlier (L–O).</p>
+        </div>
+        <div class="ex-item">
+          <span class="ex-tile is-cold">B<small class="pip">▲</small></span>
+          <p><strong>Cold (7+)</strong> — Far away; jump toward Z.</p>
         </div>
       </div>
 
-      <!-- Step 1: Thermal Distance & Column Independence -->
-      <div class="tut-pane" data-step="0">
-        <h2 id="rules-heading">Decode by Alphabet Distance</h2>
-        <p class="modal-copy">
-          Guess the 5-letter word in <strong>6 tries</strong>. Unlike Wordle, <strong>each column is independent</strong>:
-          every tile shows how close your letter is alphabetically to the secret letter in <em>that exact spot</em>.
-        </p>
+      <p class="dir-note">
+        <strong>▲</strong> target comes later (→ Z) · <strong>▼</strong> target comes earlier (→ A).
+        Tap any revealed tile anytime to see its exact range!
+      </p>
 
-        <div class="example-list">
-          <div class="ex-item">
-            <span class="ex-tile is-exact">M</span>
-            <p><strong>Exact (0 away)</strong> — Locked in!</p>
-          </div>
-          <div class="ex-item">
-            <span class="ex-tile is-hot">K<small class="pip">▲</small></span>
-            <p><strong>Hot (1–2 away)</strong> — Super close in the alphabet.</p>
-          </div>
-          <div class="ex-item">
-            <span class="ex-tile is-warm">R<small class="pip">▼</small></span>
-            <p><strong>Warm (3–6 away)</strong> — Getting warmer.</p>
-          </div>
-          <div class="ex-item">
-            <span class="ex-tile is-cold">B<small class="pip">▲</small></span>
-            <p><strong>Cold (7+ away)</strong> — Far away; jump further.</p>
-          </div>
-        </div>
+      <div class="settings-box">
+        <label class="toggle-row">
+          <span>
+            <strong>Live Column Radar (A–Z helper)</strong>
+            <small>Highlights remaining candidates per column</small>
+          </span>
+          <input type="checkbox" id="toggle-radar" checked>
+        </label>
+        <label class="toggle-row">
+          <span>
+            <strong>Show direction arrows (▲ / ▼)</strong>
+            <small>Turn off for thermal-only Hard Mode</small>
+          </span>
+          <input type="checkbox" id="toggle-arrows" checked>
+        </label>
+        <label class="toggle-row">
+          <span>
+            <strong>Allow any 5-letter word</strong>
+            <small>Skip built-in dictionary validation</small>
+          </span>
+          <input type="checkbox" id="toggle-anyword">
+        </label>
       </div>
 
-      <!-- Step 2: Arrows & Live Column Radar -->
-      <div class="tut-pane" data-step="1" hidden>
-        <h2>Follow the Arrow &amp; Radar</h2>
-        <p class="modal-copy">
-          Tiny arrows tell you which direction to shift: <strong>▲</strong> means go <strong>later (→ Z)</strong>,
-          and <strong>▼</strong> means go <strong>earlier (→ A)</strong>.
-        </p>
-
-        <div class="tut-diagram">
-          <div class="tut-clue-line">
-            <span class="ex-tile is-hot">K<small class="pip">▲</small></span>
-            <div>
-              <strong>Hot (1–2) toward Z</strong>
-              <small>Target must be 1 or 2 letters after K</small>
-            </div>
-          </div>
-          <div class="mini-ruler" aria-hidden="true">
-            <span>I</span><span>J</span><span class="mr-guess">K</span><span class="mr-hit">L</span><span class="mr-hit">M</span><span>N</span><span>O</span>
-          </div>
-        </div>
-
-        <p class="dir-note">
-          <strong>Live Column Radar:</strong> The <strong>A–Z strip</strong> and keyboard automatically highlight the remaining
-          possible letters for the slot you're typing into—and you can <strong>tap any revealed tile</strong> to read its clue!
-        </p>
-      </div>
-
-      <!-- Step 3: Interactive Hands-On Try-It -->
-      <div class="tut-pane" data-step="2" hidden>
-        <h2>Try One Quick Clue!</h2>
-        <p class="modal-copy">
-          You guessed <strong>H</strong> in Slot 1 and got <strong>Hot ▲</strong> (1–2 letters toward Z).
-          Tap the letter that fits:
-        </p>
-
-        <div class="tut-practice">
-          <div class="tut-clue-badge">
-            <span class="ex-tile is-hot">H<small class="pip">▲</small></span>
-            <span>Hot (1–2) · ▲ toward Z</span>
-          </div>
-          <div class="tut-choices" id="tut-choices">
-            <button type="button" class="tut-choice" data-letter="F">F</button>
-            <button type="button" class="tut-choice" data-letter="I">I</button>
-            <button type="button" class="tut-choice" data-letter="M">M</button>
-            <button type="button" class="tut-choice" data-letter="B">B</button>
-          </div>
-          <p class="tut-feedback" id="tut-feedback">Pick a letter above to test the clue.</p>
-        </div>
-
-        <div class="settings-box">
-          <label class="toggle-row">
-            <span>
-              <strong>Live Column Radar (A–Z helper)</strong>
-              <small>Highlights remaining candidates per column</small>
-            </span>
-            <input type="checkbox" id="toggle-radar" checked>
-          </label>
-          <label class="toggle-row">
-            <span>
-              <strong>Show direction arrows (▲ / ▼)</strong>
-              <small>Turn off for thermal-only Hard Mode</small>
-            </span>
-            <input type="checkbox" id="toggle-arrows" checked>
-          </label>
-          <label class="toggle-row">
-            <span>
-              <strong>Allow any 5-letter word</strong>
-              <small>Skip built-in dictionary validation</small>
-            </span>
-            <input type="checkbox" id="toggle-anyword">
-          </label>
-        </div>
-      </div>
-
-      <div class="tut-nav">
-        <button class="ghost-btn" id="tut-prev-btn" type="button">Back</button>
-        <button class="primary-btn" id="tut-next-btn" type="button">Next →</button>
+      <div class="modal-btn-stack">
+        <button class="primary-btn" id="launch-tutorial-btn" type="button">Play 6-Try Guided Tutorial</button>
+        <button class="ghost-btn" type="button" data-close="rules-modal">Back to Game</button>
       </div>
     </div>
   </div>
 
-  <!-- Win / Loss Summary Modal -->
+  <!-- Win / Loss / Tutorial Complete Modal -->
   <div class="modal-backdrop" id="result-modal" hidden role="dialog" aria-modal="true" aria-labelledby="result-heading">
     <div class="modal-card result-card">
       <button class="modal-close" type="button" data-close="result-modal" aria-label="Close">×</button>
       <p class="modal-kicker" id="result-kicker">SIGNAL DECODED</p>
       <h2 id="result-heading">Cipher Cracked!</h2>
+      <p class="result-note" id="result-note" hidden></p>
 
       <div class="secret-reveal">
         <span class="secret-label">SECRET WORD</span>
         <div class="secret-letters" id="secret-letters"></div>
       </div>
 
-      <div class="stats-row">
+      <div class="stats-row" id="result-stats-row">
         <div class="stat-box">
           <strong id="stat-attempts">0/6</strong>
           <span>ATTEMPTS</span>

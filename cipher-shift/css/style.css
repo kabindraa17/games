@@ -107,6 +107,144 @@ body {
   color: var(--warm);
 }
 
+.sub-tag.is-tutorial {
+  color: #38BDF8;
+}
+
+/* Mode Switcher Bar: Daily / Practice / Tutorial */
+.mode-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.15fr;
+  gap: 6px;
+  padding: 7px 0 4px;
+}
+
+.mode-tab {
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font: 700 12px/1 var(--font-mono);
+  letter-spacing: 0.04em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background-color 0.18s, border-color 0.18s, color 0.18s;
+}
+
+.mode-tab svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mode-tab:hover {
+  color: var(--text);
+  border-color: var(--border-active);
+}
+
+.mode-tab[aria-pressed="true"] {
+  background: var(--surface-2);
+  border-color: rgba(16, 185, 129, 0.55);
+  color: var(--exact);
+}
+
+.mode-tab[data-mode="practice"][aria-pressed="true"] {
+  border-color: rgba(245, 158, 11, 0.55);
+  color: var(--warm);
+}
+
+.mode-tab-tut {
+  color: #7DD3FC;
+  border-color: rgba(56, 189, 248, 0.28);
+}
+
+.mode-tab-tut[aria-pressed="true"] {
+  background: rgba(56, 189, 248, 0.14);
+  border-color: rgba(56, 189, 248, 0.65);
+  color: #E0F2FE;
+}
+
+/* Guided Tutorial Coach Banner */
+.coach {
+  margin: 2px 0 4px;
+  padding: 8px 11px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.14), rgba(16, 185, 129, 0.08));
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  animation: fade-in 0.2s ease-out;
+}
+
+.coach[hidden] {
+  display: none;
+}
+
+.coach-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.coach-step {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #7DD3FC;
+}
+
+.coach-fill-btn {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(16, 185, 129, 0.55);
+  background: rgba(16, 185, 129, 0.18);
+  color: #A7F3D0;
+  font: 800 11px/1.2 var(--font-mono);
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: background-color 0.15s, transform 0.1s;
+}
+
+.coach-fill-btn:hover {
+  background: rgba(16, 185, 129, 0.3);
+}
+
+.coach-fill-btn:active {
+  transform: scale(0.95);
+}
+
+.coach-msg {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #E2E8F0;
+}
+
+.coach-msg strong {
+  color: #FFFFFF;
+}
+
+.coach-msg code {
+  font-family: var(--font-mono);
+  font-weight: 800;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #FFFFFF;
+}
+
 .icon-btn, .icon-link {
   width: 36px;
   height: 36px;
@@ -270,17 +408,21 @@ body {
 }
 
 .grid {
-  width: min(316px, 100%, calc((100dvh - 385px) * 5 / 6));
-  max-width: 332px;
+  width: min(304px, 100%, calc((100dvh - 418px) * 5 / 6));
+  max-width: 320px;
   display: grid;
   grid-template-rows: repeat(6, 1fr);
-  gap: 6px;
+  gap: 5px;
 }
 
 .row {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: 6px;
+  gap: 5px;
+}
+
+.app.is-tutorial .grid {
+  width: min(272px, 100%, calc((100dvh - 480px) * 5 / 6));
 }
 
 .row.shake {
@@ -740,6 +882,22 @@ body {
 /* Result Modal */
 .result-card {
   text-align: center;
+}
+
+.result-note {
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #CBD5E1;
+}
+
+.result-note[hidden] {
+  display: none;
+}
+
+.modal-btn-stack {
+  display: grid;
+  gap: 8px;
 }
 
 .secret-reveal {

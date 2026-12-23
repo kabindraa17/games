@@ -1,4 +1,4 @@
-// DOM rendering, staggered 3D flip animations, live A-Z column radar, interactive tutorial, and modals.
+// DOM rendering, staggered 3D flip animations, live A-Z column radar, tutorial coach, and modals.
 import { CipherEngine, MAX_ATTEMPTS, WORD_LENGTH } from './cipher-engine.js';
 
 const KEYBOARD_ROWS = [
@@ -9,33 +9,31 @@ const KEYBOARD_ROWS = [
 
 const FLIP_STAGGER_MS = 120;
 const FLIP_MIDPOINT_MS = 230;
-const TUTORIAL_STEPS = 3;
 
 export class GameUI {
   constructor() {
     this.el = {
+      app: document.querySelector('.app'),
       board: document.getElementById('board'),
       keyboard: document.getElementById('keyboard'),
       puzzleTag: document.getElementById('puzzle-tag'),
-      modeBtn: document.getElementById('mode-btn'),
+      modeTabs: [...document.querySelectorAll('.mode-tab')],
       muteBtn: document.getElementById('mute-btn'),
       rulesBtn: document.getElementById('rules-btn'),
       legendDir: document.getElementById('legend-dir'),
       toast: document.getElementById('toast'),
+
+      coachBanner: document.getElementById('coach-banner'),
+      coachStep: document.getElementById('coach-step'),
+      coachMsg: document.getElementById('coach-msg'),
+      coachFillBtn: document.getElementById('coach-fill-btn'),
 
       radarBar: document.getElementById('radar-bar'),
       radarText: document.getElementById('radar-text'),
       alphaStrip: document.getElementById('alpha-strip'),
 
       rulesModal: document.getElementById('rules-modal'),
-      tutStepKicker: document.getElementById('tut-step-kicker'),
-      tutDots: [...document.querySelectorAll('#tut-dots i')],
-      tutPanes: [...document.querySelectorAll('.tut-pane')],
-      tutPrevBtn: document.getElementById('tut-prev-btn'),
-      tutNextBtn: document.getElementById('tut-next-btn'),
-      tutChoices: document.getElementById('tut-choices'),
-      tutFeedback: document.getElementById('tut-feedback'),
-
+      launchTutorialBtn: document.getElementById('launch-tutorial-btn'),
       toggleRadar: document.getElementById('toggle-radar'),
       toggleArrows: document.getElementById('toggle-arrows'),
       toggleAnyWord: document.getElementById('toggle-anyword'),
@@ -43,6 +41,8 @@ export class GameUI {
       resultModal: document.getElementById('result-modal'),
       resultKicker: document.getElementById('result-kicker'),
       resultHeading: document.getElementById('result-heading'),
+      resultNote: document.getElementById('result-note'),
+      resultStatsRow: document.getElementById('result-stats-row'),
       secretLetters: document.getElementById('secret-letters'),
       statAttempts: document.getElementById('stat-attempts'),
       statStreak: document.getElementById('stat-streak'),
@@ -60,7 +60,6 @@ export class GameUI {
     this.toastTimer = null;
     this.showArrows = true;
     this.columnRadar = true;
-    this.tutStep = 0;
     this.inspectedTile = null;
 
     this._buildBoard();
@@ -168,17 +167,33 @@ export class GameUI {
   }
 
   setModeHeader(mode, puzzleNumber) {
+    this.el.modeTabs.forEach(tab => {
+      tab.setAttribute('aria-pressed', String(tab.dataset.mode === mode));
+    });
+
+    this.el.app.classList.toggle('is-tutorial', mode === 'tutorial');
+    this.el.puzzleTag.classList.remove('is-practice', 'is-tutorial');
+
     if (mode === 'daily') {
       this.el.puzzleTag.textContent = `DAILY #${puzzleNumber}`;
-      this.el.puzzleTag.classList.remove('is-practice');
-      this.el.modeBtn.textContent = 'Practice';
-      this.el.modeBtn.classList.remove('active-practice');
-    } else {
+    } else if (mode === 'practice') {
       this.el.puzzleTag.textContent = 'PRACTICE MODE';
       this.el.puzzleTag.classList.add('is-practice');
-      this.el.modeBtn.textContent = 'Daily';
-      this.el.modeBtn.classList.add('active-practice');
+    } else {
+      this.el.puzzleTag.textContent = 'GUIDED TUTORIAL';
+      this.el.puzzleTag.classList.add('is-tutorial');
     }
+  }
+
+  setCoachBanner(step) {
+    if (!step) {
+      this.el.coachBanner.hidden = true;
+      return;
+    }
+    this.el.coachBanner.hidden = false;
+    this.el.coachStep.textContent = step.badge;
+    this.el.coachMsg.innerHTML = step.msg;
+    this.el.coachFillBtn.textContent = `Fill ${step.word}`;
   }
 
   setMuteState(muted) {
@@ -186,21 +201,23 @@ export class GameUI {
     this.el.muteBtn.setAttribute('aria-label', muted ? 'Unmute sound effects' : 'Mute sound effects');
   }
 
-  setPreferences({ showArrows, allowAnyWord, columnRadar }) {
-    this.showArrows = showArrows;
-    this.columnRadar = columnRadar;
+  setPreferences({ showArrows, allowAnyWord, columnRadar }, forceHelpers = false) {
+    const effectiveArrows = forceHelpers ? true : showArrows;
+    const effectiveRadar = forceHelpers ? true : columnRadar;
+
+    this.showArrows = effectiveArrows;
+    this.columnRadar = effectiveRadar;
     this.el.toggleRadar.checked = columnRadar;
     this.el.toggleArrows.checked = showArrows;
     this.el.toggleAnyWord.checked = allowAnyWord;
-    this.el.legendDir.classList.toggle('is-hidden', !showArrows);
-    this.el.radarBar.hidden = !columnRadar;
+    this.el.legendDir.classList.toggle('is-hidden', !effectiveArrows);
+    this.el.radarBar.hidden = !effectiveRadar;
 
-    // Immediately show/hide directional pips on any already-revealed tiles
     for (let r = 0; r < MAX_ATTEMPTS; r++) {
       for (let c = 0; c < WORD_LENGTH; c++) {
         const pip = this.tiles[r][c].querySelector('.tile-pip');
         if (pip.textContent) {
-          pip.hidden = !showArrows;
+          pip.hidden = !effectiveArrows;
         }
       }
     }
@@ -218,12 +235,7 @@ export class GameUI {
     }
   }
 
-  /**
-   * Updates the active tile cursor, locked-in exact ghost letters, the A-Z radar strip,
-   * and active-column keyboard highlighting so players always see valid candidates for the current slot.
-   */
   updateColumnGuidance({ activeRow, activeCol, evaluations, playing }) {
-    // Clear previous active slot markers and ghosts on all unsubmitted rows
     for (let r = 0; r < MAX_ATTEMPTS; r++) {
       for (let c = 0; c < WORD_LENGTH; c++) {
         this.tiles[r][c].classList.remove('is-active-slot');
@@ -233,7 +245,6 @@ export class GameUI {
       }
     }
 
-    // Highlight active input slot and draw faint ghost watermarks for already-cracked columns
     if (playing && activeRow < MAX_ATTEMPTS) {
       const clampedCol = Math.min(activeCol, WORD_LENGTH - 1);
       if (activeCol < WORD_LENGTH) {
@@ -253,7 +264,6 @@ export class GameUI {
       this._renderRadar(deduction, evaluations.length > 0);
       this._renderKeyboardGuidance(deduction, evaluations.length > 0);
     } else {
-      // Round over: clear active-column dimming and show classic best-temperature keys
       this._renderClassicKeyboard();
       this.el.radarText.textContent = 'Round complete — tap any tile to inspect';
       this.el.radarText.classList.remove('is-exact');
@@ -352,7 +362,6 @@ export class GameUI {
     }
   }
 
-  // Instant restore for previously completed rows (e.g., reloading today's Daily puzzle).
   applyRowInstant(row, evaluation) {
     evaluation.cells.forEach((cell, c) => {
       this._applyCellResult(this.tiles[row][c], cell);
@@ -360,7 +369,6 @@ export class GameUI {
     });
   }
 
-  // Sequential staggered flip reveal (120ms per column) with synchronized sound callback.
   revealRow(row, evaluation, { onCellFlip, onComplete } = {}) {
     evaluation.cells.forEach((cell, c) => {
       const tile = this.tiles[row][c];
@@ -396,40 +404,13 @@ export class GameUI {
     }
   }
 
-  showToast(message, durationMs = 1750) {
+  showToast(message, durationMs = 1900) {
     clearTimeout(this.toastTimer);
     this.el.toast.textContent = message;
     this.el.toast.hidden = false;
     this.toastTimer = setTimeout(() => {
       this.el.toast.hidden = true;
     }, durationMs);
-  }
-
-  // Interactive 3-step tutorial state
-  setTutorialStep(step) {
-    this.tutStep = Math.max(0, Math.min(TUTORIAL_STEPS - 1, step));
-    this.el.tutStepKicker.textContent = `TUTORIAL · ${this.tutStep + 1} OF ${TUTORIAL_STEPS}`;
-    this.el.tutDots.forEach((dot, i) => dot.classList.toggle('on', i === this.tutStep));
-    this.el.tutPanes.forEach((pane, i) => {
-      pane.hidden = i !== this.tutStep;
-    });
-    this.el.tutPrevBtn.disabled = this.tutStep === 0;
-    this.el.tutNextBtn.textContent =
-      this.tutStep === TUTORIAL_STEPS - 1 ? 'Start Playing' : 'Next →';
-  }
-
-  resetTutorialPractice() {
-    this.el.tutChoices.querySelectorAll('.tut-choice').forEach(btn => {
-      btn.classList.remove('is-correct', 'is-wrong');
-    });
-    this.el.tutFeedback.textContent = 'Pick a letter above to test the clue.';
-    this.el.tutFeedback.className = 'tut-feedback';
-  }
-
-  openTutorial(startStep = 0) {
-    this.setTutorialStep(startStep);
-    this.resetTutorialPractice();
-    this.openModal(this.el.rulesModal);
   }
 
   openModal(modalEl) {
@@ -449,20 +430,35 @@ export class GameUI {
     return !this.el.rulesModal.hidden || !this.el.resultModal.hidden;
   }
 
-  showResultModal({ won, target, attempts, stats }) {
-    this.el.resultKicker.textContent = won ? 'SIGNAL DECODED' : 'SIGNAL LOST';
-    this.el.resultKicker.classList.toggle('is-loss', !won);
-    this.el.resultHeading.textContent = won ? 'Cipher Cracked!' : 'Out of Attempts';
-
+  showResultModal({ mode, won, target, attempts, stats }) {
     this.el.secretLetters.innerHTML = target
       .split('')
       .map(ch => `<span>${ch}</span>`)
       .join('');
 
-    this.el.statAttempts.textContent = won ? `${attempts}/${MAX_ATTEMPTS}` : `X/${MAX_ATTEMPTS}`;
-    this.el.statStreak.textContent = String(stats.currentStreak);
-    this.el.statMaxStreak.textContent = String(stats.maxStreak);
-    this.el.shareLabel.textContent = 'Share Results';
+    if (mode === 'tutorial') {
+      this.el.resultKicker.textContent = 'TRAINING COMPLETE';
+      this.el.resultKicker.classList.remove('is-loss');
+      this.el.resultHeading.textContent = 'You Mastered Cipher Shift!';
+      this.el.resultNote.textContent =
+        'You practiced every clue type: Cold (7+), Warm (3–6), Hot (1–2), Exact (0), ▲/▼ arrows, ghost locks, and intersecting clues on the A–Z Radar.';
+      this.el.resultNote.hidden = false;
+      this.el.resultStatsRow.hidden = true;
+      this.el.shareBtn.hidden = true;
+      this.el.nextPracticeBtn.textContent = "Play Today's Daily Puzzle →";
+    } else {
+      this.el.resultKicker.textContent = won ? 'SIGNAL DECODED' : 'SIGNAL LOST';
+      this.el.resultKicker.classList.toggle('is-loss', !won);
+      this.el.resultHeading.textContent = won ? 'Cipher Cracked!' : 'Out of Attempts';
+      this.el.resultNote.hidden = true;
+      this.el.resultStatsRow.hidden = false;
+      this.el.shareBtn.hidden = false;
+      this.el.statAttempts.textContent = won ? `${attempts}/${MAX_ATTEMPTS}` : `X/${MAX_ATTEMPTS}`;
+      this.el.statStreak.textContent = String(stats.currentStreak);
+      this.el.statMaxStreak.textContent = String(stats.maxStreak);
+      this.el.shareLabel.textContent = 'Share Results';
+      this.el.nextPracticeBtn.textContent = 'Next Practice Word';
+    }
 
     this.openModal(this.el.resultModal);
   }

@@ -1,7 +1,8 @@
-// Main Cipher Shift controller connecting WordBank, CipherEngine, SoundManager, StorageManager, and GameUI.
+// Main Cipher Shift controller: Daily, Practice, and 6-Try Guided Tutorial modes.
 import { CipherEngine, MAX_ATTEMPTS, WORD_LENGTH } from './cipher-engine.js';
 import { SoundManager } from './sound.js';
 import { StorageManager } from './storage.js';
+import { TUTORIAL_STEPS, TUTORIAL_TARGET } from './tutorial.js';
 import { GameUI } from './ui.js';
 import { WordBank } from './word-bank.js';
 
@@ -10,7 +11,7 @@ const sound = new SoundManager(prefs.muted);
 const ui = new GameUI();
 
 const state = {
-  mode: 'daily', // 'daily' | 'practice'
+  mode: 'daily', // 'daily' | 'practice' | 'tutorial'
   dateKey: CipherEngine.getLocalDateKey(),
   puzzleNumber: CipherEngine.getDailyNumber(),
   target: '',
@@ -29,6 +30,13 @@ function syncGuidance() {
     evaluations: state.evaluations,
     playing: state.status === 'playing'
   });
+
+  if (state.mode === 'tutorial' && state.status === 'playing') {
+    const step = TUTORIAL_STEPS[state.guesses.length] || null;
+    ui.setCoachBanner(step);
+  } else {
+    ui.setCoachBanner(null);
+  }
 }
 
 function startDaily() {
@@ -44,6 +52,7 @@ function startDaily() {
 
   ui.closeAllModals();
   ui.resetVisuals();
+  ui.setPreferences(prefs, false);
   ui.setModeHeader('daily', state.puzzleNumber);
 
   // Restore saved progress for today's Daily word if present
@@ -61,6 +70,7 @@ function startDaily() {
       const stats = StorageManager.getStats();
       setTimeout(() => {
         ui.showResultModal({
+          mode: 'daily',
           won: state.status === 'won',
           target: state.target,
           attempts: state.guesses.length,
@@ -85,8 +95,42 @@ function startPractice() {
 
   ui.closeAllModals();
   ui.resetVisuals();
+  ui.setPreferences(prefs, false);
   ui.setModeHeader('practice', state.puzzleNumber);
   syncGuidance();
+}
+
+function startTutorial() {
+  state.mode = 'tutorial';
+  state.target = TUTORIAL_TARGET;
+  state.guesses = [];
+  state.evaluations = [];
+  state.currentInput = '';
+  state.status = 'playing';
+  state.isRevealing = false;
+
+  ui.closeAllModals();
+  ui.resetVisuals();
+  // Ensure arrows & Column Radar are visible during Tutorial without altering saved preferences
+  ui.setPreferences(prefs, true);
+  ui.setModeHeader('tutorial', state.puzzleNumber);
+  syncGuidance();
+}
+
+function fillTutorialWord() {
+  if (state.mode !== 'tutorial' || state.status !== 'playing' || state.isRevealing) return;
+  const step = TUTORIAL_STEPS[state.guesses.length];
+  if (!step) return;
+
+  sound.unlock();
+  const row = state.guesses.length;
+  state.currentInput = step.word;
+  for (let c = 0; c < WORD_LENGTH; c++) {
+    ui.setTileLetter(row, c, step.word[c], true);
+  }
+  sound.playKeyClick(false);
+  syncGuidance();
+  ui.showToast(`Press ENTER to test ${step.word}`, 1500);
 }
 
 function handleLetter(letter) {
@@ -128,7 +172,22 @@ function handleSubmit() {
     return;
   }
 
-  if (!prefs.allowAnyWord && !WordBank.isValidWord(guess)) {
+  // In Guided Tutorial mode, coach the player to submit each step's progressive word
+  // so they see every single thermal & directional case before cracking SLATE on Try 6.
+  if (state.mode === 'tutorial') {
+    const expected = TUTORIAL_STEPS[row]?.word;
+    if (expected && guess !== expected) {
+      ui.shakeRow(row);
+      ui.showToast(
+        row === MAX_ATTEMPTS - 1
+          ? `Only L fits Col 2 — try ${expected}!`
+          : `For this lesson, try ${expected} (or tap Fill ${expected})`,
+        2200
+      );
+      sound.playInvalid();
+      return;
+    }
+  } else if (!prefs.allowAnyWord && !WordBank.isValidWord(guess)) {
     ui.shakeRow(row);
     ui.showToast('Not in word list');
     sound.playInvalid();
@@ -161,6 +220,25 @@ function handleSubmit() {
       state.isRevealing = false;
       syncGuidance();
 
+      if (state.mode === 'tutorial' && won) {
+        sound.playWin();
+        ui.bounceWinningRow(row);
+        if (!prefs.seenTutorial) {
+          prefs.seenTutorial = true;
+          StorageManager.savePrefs(prefs);
+        }
+        setTimeout(() => {
+          ui.showResultModal({
+            mode: 'tutorial',
+            won: true,
+            target: state.target,
+            attempts: state.guesses.length,
+            stats: StorageManager.getStats()
+          });
+        }, 680);
+        return;
+      }
+
       if (won) {
         sound.playWin();
         ui.bounceWinningRow(row);
@@ -171,6 +249,7 @@ function handleSubmit() {
         });
         setTimeout(() => {
           ui.showResultModal({
+            mode: state.mode,
             won: true,
             target: state.target,
             attempts: state.guesses.length,
@@ -186,6 +265,7 @@ function handleSubmit() {
         });
         setTimeout(() => {
           ui.showResultModal({
+            mode: state.mode,
             won: false,
             target: state.target,
             attempts: state.guesses.length,
@@ -241,22 +321,25 @@ async function handleShare() {
   }
 }
 
-function markTutorialSeen() {
-  if (!prefs.seenTutorial) {
-    prefs.seenTutorial = true;
-    StorageManager.savePrefs(prefs);
-  }
-}
-
 // Initial UI setup
 ui.setMuteState(prefs.muted);
-ui.setPreferences(prefs);
+ui.setPreferences(prefs, false);
 startDaily();
 
-// Auto-launch the 3-step interactive tutorial on a player's very first visit
-if (!prefs.seenTutorial && state.guesses.length === 0) {
-  ui.openTutorial(0);
-}
+// Mode switcher tabs (Daily / Practice / Tutorial)
+ui.el.modeTabs.forEach(tab => {
+  tab.addEventListener('click', () => {
+    if (state.isRevealing) return;
+    const mode = tab.dataset.mode;
+    if (mode === 'daily') startDaily();
+    else if (mode === 'practice') startPractice();
+    else if (mode === 'tutorial') startTutorial();
+  });
+});
+
+// Tutorial Coach 1-tap fill button & quick launch from Rules modal
+ui.el.coachFillBtn.addEventListener('click', fillTutorialWord);
+ui.el.launchTutorialBtn.addEventListener('click', startTutorial);
 
 // On-screen keyboard & A-Z radar strip clicks
 ui.el.keyboard.addEventListener('click', e => {
@@ -283,7 +366,7 @@ ui.el.board.addEventListener('click', e => {
   const ev = state.evaluations[r];
   if (!ev || !ev.cells[c]) return;
 
-  const desc = CipherEngine.describeCell(ev.cells[c], c, prefs.showArrows);
+  const desc = CipherEngine.describeCell(ev.cells[c], c, ui.showArrows);
   ui.showInspectedClue(tile, desc);
 });
 
@@ -292,7 +375,6 @@ window.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
 
   if (e.key === 'Escape' && ui.isAnyModalOpen()) {
-    if (!ui.el.rulesModal.hidden) markTutorialSeen();
     ui.closeAllModals();
     return;
   }
@@ -310,13 +392,7 @@ window.addEventListener('keydown', e => {
   }
 });
 
-// Header controls
-ui.el.modeBtn.addEventListener('click', () => {
-  if (state.isRevealing) return;
-  if (state.mode === 'daily') startPractice();
-  else startDaily();
-});
-
+// Header & settings controls
 ui.el.muteBtn.addEventListener('click', () => {
   prefs.muted = !prefs.muted;
   sound.setMuted(prefs.muted);
@@ -324,84 +400,43 @@ ui.el.muteBtn.addEventListener('click', () => {
   ui.setMuteState(prefs.muted);
 });
 
-ui.el.rulesBtn.addEventListener('click', () => ui.openTutorial(0));
+ui.el.rulesBtn.addEventListener('click', () => ui.openModal(ui.el.rulesModal));
 
-// Tutorial navigation & interactive practice clue
-ui.el.tutPrevBtn.addEventListener('click', () => {
-  ui.setTutorialStep(ui.tutStep - 1);
-});
-
-ui.el.tutNextBtn.addEventListener('click', () => {
-  if (ui.tutStep < 2) {
-    ui.setTutorialStep(ui.tutStep + 1);
-  } else {
-    markTutorialSeen();
-    ui.closeModal(ui.el.rulesModal);
-  }
-});
-
-ui.el.tutChoices.addEventListener('click', e => {
-  const btn = e.target.closest('.tut-choice');
-  if (!btn) return;
-  sound.unlock();
-
-  const pick = btn.dataset.letter;
-  ui.el.tutChoices.querySelectorAll('.tut-choice').forEach(b => b.classList.remove('is-wrong'));
-
-  if (pick === 'I') {
-    btn.classList.add('is-correct');
-    sound.playTileReveal('exact', 2);
-    ui.el.tutFeedback.textContent = 'Spot on! H → I is 1 letter toward Z (Hot ▲).';
-    ui.el.tutFeedback.className = 'tut-feedback is-good';
-  } else {
-    void btn.offsetWidth;
-    btn.classList.add('is-wrong');
-    sound.playInvalid();
-    const reasons = {
-      F: 'F comes earlier than H (▼ toward A), not later (▲).',
-      M: 'M is 5 letters after H — that would be Warm (3–6), not Hot (1–2).',
-      B: 'B is 6 letters earlier than H (Warm ▼).'
-    };
-    ui.el.tutFeedback.textContent = reasons[pick] || 'Try a letter 1–2 steps after H!';
-    ui.el.tutFeedback.className = 'tut-feedback is-bad';
-  }
-});
-
-// Settings toggles
 ui.el.toggleRadar.addEventListener('change', () => {
   prefs.columnRadar = ui.el.toggleRadar.checked;
   StorageManager.savePrefs(prefs);
-  ui.setPreferences(prefs);
+  ui.setPreferences(prefs, state.mode === 'tutorial');
   syncGuidance();
 });
 
 ui.el.toggleArrows.addEventListener('change', () => {
   prefs.showArrows = ui.el.toggleArrows.checked;
   StorageManager.savePrefs(prefs);
-  ui.setPreferences(prefs);
+  ui.setPreferences(prefs, state.mode === 'tutorial');
   syncGuidance();
 });
 
 ui.el.toggleAnyWord.addEventListener('change', () => {
   prefs.allowAnyWord = ui.el.toggleAnyWord.checked;
   StorageManager.savePrefs(prefs);
-  ui.setPreferences(prefs);
+  ui.setPreferences(prefs, state.mode === 'tutorial');
 });
 
 ui.el.shareBtn.addEventListener('click', handleShare);
-ui.el.nextPracticeBtn.addEventListener('click', startPractice);
+ui.el.nextPracticeBtn.addEventListener('click', () => {
+  if (state.mode === 'tutorial') startDaily();
+  else startPractice();
+});
 
 // Close buttons & backdrop click
 document.addEventListener('click', e => {
   const closeId = e.target.dataset?.close;
   if (closeId) {
-    if (closeId === 'rules-modal') markTutorialSeen();
     const modal = document.getElementById(closeId);
     if (modal) ui.closeModal(modal);
     return;
   }
   if (e.target.classList.contains('modal-backdrop')) {
-    if (e.target === ui.el.rulesModal) markTutorialSeen();
     ui.closeModal(e.target);
   }
 });
