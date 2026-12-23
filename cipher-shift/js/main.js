@@ -21,6 +21,16 @@ const state = {
   isRevealing: false
 };
 
+function syncGuidance() {
+  ui.clearInspectedTile();
+  ui.updateColumnGuidance({
+    activeRow: state.guesses.length,
+    activeCol: state.currentInput.length,
+    evaluations: state.evaluations,
+    playing: state.status === 'playing'
+  });
+}
+
 function startDaily() {
   state.mode = 'daily';
   state.dateKey = CipherEngine.getLocalDateKey();
@@ -59,6 +69,8 @@ function startDaily() {
       }, 280);
     }
   }
+
+  syncGuidance();
 }
 
 function startPractice() {
@@ -74,6 +86,7 @@ function startPractice() {
   ui.closeAllModals();
   ui.resetVisuals();
   ui.setModeHeader('practice', state.puzzleNumber);
+  syncGuidance();
 }
 
 function handleLetter(letter) {
@@ -86,6 +99,7 @@ function handleLetter(letter) {
   state.currentInput += letter;
   ui.setTileLetter(row, col, letter, true);
   sound.playKeyClick(false);
+  syncGuidance();
 }
 
 function handleBackspace() {
@@ -97,6 +111,7 @@ function handleBackspace() {
   state.currentInput = state.currentInput.slice(0, -1);
   ui.setTileLetter(row, state.currentInput.length, '', false);
   sound.playKeyClick(true);
+  syncGuidance();
 }
 
 function handleSubmit() {
@@ -125,6 +140,7 @@ function handleSubmit() {
   state.evaluations.push(evaluation);
   state.currentInput = '';
   state.isRevealing = true;
+  ui.clearInspectedTile();
 
   const won = evaluation.isWin;
   const lost = !won && state.guesses.length >= MAX_ATTEMPTS;
@@ -143,6 +159,7 @@ function handleSubmit() {
     onCellFlip: (cell, colIdx) => sound.playTileReveal(cell.temp, colIdx),
     onComplete: () => {
       state.isRevealing = false;
+      syncGuidance();
 
       if (won) {
         sound.playWin();
@@ -199,7 +216,6 @@ async function handleShare() {
   }
 
   if (!copied) {
-    // Fallback copy via temporary textarea
     const ta = document.createElement('textarea');
     ta.value = text;
     ta.style.position = 'fixed';
@@ -225,12 +241,24 @@ async function handleShare() {
   }
 }
 
+function markTutorialSeen() {
+  if (!prefs.seenTutorial) {
+    prefs.seenTutorial = true;
+    StorageManager.savePrefs(prefs);
+  }
+}
+
 // Initial UI setup
 ui.setMuteState(prefs.muted);
 ui.setPreferences(prefs);
 startDaily();
 
-// On-screen keyboard interaction
+// Auto-launch the 3-step interactive tutorial on a player's very first visit
+if (!prefs.seenTutorial && state.guesses.length === 0) {
+  ui.openTutorial(0);
+}
+
+// On-screen keyboard & A-Z radar strip clicks
 ui.el.keyboard.addEventListener('click', e => {
   const btn = e.target.closest('.key');
   if (!btn) return;
@@ -240,11 +268,31 @@ ui.el.keyboard.addEventListener('click', e => {
   else if (/^[A-Z]$/.test(key)) handleLetter(key);
 });
 
+ui.el.alphaStrip.addEventListener('click', e => {
+  const cell = e.target.closest('.alpha-cell');
+  if (!cell) return;
+  handleLetter(cell.dataset.letter);
+});
+
+// Tap any revealed tile to inspect its plain-English alphabetical clue
+ui.el.board.addEventListener('click', e => {
+  const tile = e.target.closest('.tile.is-revealed');
+  if (!tile) return;
+  const r = Number.parseInt(tile.dataset.row, 10);
+  const c = Number.parseInt(tile.dataset.col, 10);
+  const ev = state.evaluations[r];
+  if (!ev || !ev.cells[c]) return;
+
+  const desc = CipherEngine.describeCell(ev.cells[c], c, prefs.showArrows);
+  ui.showInspectedClue(tile, desc);
+});
+
 // Physical keyboard support
 window.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
 
   if (e.key === 'Escape' && ui.isAnyModalOpen()) {
+    if (!ui.el.rulesModal.hidden) markTutorialSeen();
     ui.closeAllModals();
     return;
   }
@@ -262,7 +310,7 @@ window.addEventListener('keydown', e => {
   }
 });
 
-// Header & modal controls
+// Header controls
 ui.el.modeBtn.addEventListener('click', () => {
   if (state.isRevealing) return;
   if (state.mode === 'daily') startPractice();
@@ -276,12 +324,62 @@ ui.el.muteBtn.addEventListener('click', () => {
   ui.setMuteState(prefs.muted);
 });
 
-ui.el.rulesBtn.addEventListener('click', () => ui.openModal(ui.el.rulesModal));
+ui.el.rulesBtn.addEventListener('click', () => ui.openTutorial(0));
+
+// Tutorial navigation & interactive practice clue
+ui.el.tutPrevBtn.addEventListener('click', () => {
+  ui.setTutorialStep(ui.tutStep - 1);
+});
+
+ui.el.tutNextBtn.addEventListener('click', () => {
+  if (ui.tutStep < 2) {
+    ui.setTutorialStep(ui.tutStep + 1);
+  } else {
+    markTutorialSeen();
+    ui.closeModal(ui.el.rulesModal);
+  }
+});
+
+ui.el.tutChoices.addEventListener('click', e => {
+  const btn = e.target.closest('.tut-choice');
+  if (!btn) return;
+  sound.unlock();
+
+  const pick = btn.dataset.letter;
+  ui.el.tutChoices.querySelectorAll('.tut-choice').forEach(b => b.classList.remove('is-wrong'));
+
+  if (pick === 'I') {
+    btn.classList.add('is-correct');
+    sound.playTileReveal('exact', 2);
+    ui.el.tutFeedback.textContent = 'Spot on! H → I is 1 letter toward Z (Hot ▲).';
+    ui.el.tutFeedback.className = 'tut-feedback is-good';
+  } else {
+    void btn.offsetWidth;
+    btn.classList.add('is-wrong');
+    sound.playInvalid();
+    const reasons = {
+      F: 'F comes earlier than H (▼ toward A), not later (▲).',
+      M: 'M is 5 letters after H — that would be Warm (3–6), not Hot (1–2).',
+      B: 'B is 6 letters earlier than H (Warm ▼).'
+    };
+    ui.el.tutFeedback.textContent = reasons[pick] || 'Try a letter 1–2 steps after H!';
+    ui.el.tutFeedback.className = 'tut-feedback is-bad';
+  }
+});
+
+// Settings toggles
+ui.el.toggleRadar.addEventListener('change', () => {
+  prefs.columnRadar = ui.el.toggleRadar.checked;
+  StorageManager.savePrefs(prefs);
+  ui.setPreferences(prefs);
+  syncGuidance();
+});
 
 ui.el.toggleArrows.addEventListener('change', () => {
   prefs.showArrows = ui.el.toggleArrows.checked;
   StorageManager.savePrefs(prefs);
   ui.setPreferences(prefs);
+  syncGuidance();
 });
 
 ui.el.toggleAnyWord.addEventListener('change', () => {
@@ -297,11 +395,13 @@ ui.el.nextPracticeBtn.addEventListener('click', startPractice);
 document.addEventListener('click', e => {
   const closeId = e.target.dataset?.close;
   if (closeId) {
+    if (closeId === 'rules-modal') markTutorialSeen();
     const modal = document.getElementById(closeId);
     if (modal) ui.closeModal(modal);
     return;
   }
   if (e.target.classList.contains('modal-backdrop')) {
+    if (e.target === ui.el.rulesModal) markTutorialSeen();
     ui.closeModal(e.target);
   }
 });

@@ -17,7 +17,7 @@
         <a class="icon-link" href="../" aria-label="Back to Mini Arcade" title="All Games">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
         </a>
-        <button class="icon-btn" id="rules-btn" type="button" aria-label="How to play and settings" title="How to play">
+        <button class="icon-btn" id="rules-btn" type="button" aria-label="Tutorial and settings" title="How to play & settings">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="12" cy="12" r="9"/>
             <path d="M9.6 9.2a2.5 2.5 0 0 1 4.8.8c0 1.6-2.4 2-2.4 3.5"/>
@@ -78,63 +78,137 @@
       <div class="grid" id="board" role="grid" aria-label="Cipher Shift 6 by 5 letter grid"></div>
     </main>
 
+    <!-- Live Column Deduction Radar (A-Z strip + plain-English clue readout) -->
+    <section class="radar" id="radar-bar" aria-live="polite" aria-label="Active column deduction helper">
+      <div class="radar-head">
+        <span class="radar-text" id="radar-text">Col 1 · Any letter (A–Z)</span>
+        <span class="radar-tip">Tap any tile for clue</span>
+      </div>
+      <div class="alpha-strip" id="alpha-strip" aria-label="Alphabet range for active column"></div>
+    </section>
+
     <!-- On-Screen QWERTY Keyboard -->
     <section class="keyboard" id="keyboard" aria-label="On-screen keyboard"></section>
   </div>
 
-  <!-- Rules & Settings Modal -->
+  <!-- Interactive 3-Step Tutorial & Settings Modal -->
   <div class="modal-backdrop" id="rules-modal" hidden role="dialog" aria-modal="true" aria-labelledby="rules-heading">
-    <div class="modal-card">
+    <div class="modal-card tutorial-card">
       <button class="modal-close" type="button" data-close="rules-modal" aria-label="Close">×</button>
-      <p class="modal-kicker">DECODER BRIEFING</p>
-      <h2 id="rules-heading">How to Play</h2>
-      <p class="modal-copy">
-        Crack the hidden 5-letter word in <strong>6 attempts</strong>. Each tile is graded by its
-        <strong>alphabetical distance</strong> from the target letter in that exact slot.
-      </p>
 
-      <div class="example-list">
-        <div class="ex-item">
-          <span class="ex-tile is-exact">M</span>
-          <p><strong>Exact (0)</strong> — Right letter in the right spot.</p>
-        </div>
-        <div class="ex-item">
-          <span class="ex-tile is-hot">K<small class="pip">▲</small></span>
-          <p><strong>Hot (1–2)</strong> — 1 or 2 letters away (target is L or M).</p>
-        </div>
-        <div class="ex-item">
-          <span class="ex-tile is-warm">R<small class="pip">▼</small></span>
-          <p><strong>Warm (3–6)</strong> — Within 3 to 6 letters earlier (toward A).</p>
-        </div>
-        <div class="ex-item">
-          <span class="ex-tile is-cold">B<small class="pip">▲</small></span>
-          <p><strong>Cold (7+)</strong> — Far away; shift forward toward Z.</p>
+      <div class="tut-top">
+        <p class="modal-kicker" id="tut-step-kicker">TUTORIAL · 1 OF 3</p>
+        <div class="tut-dots" id="tut-dots" aria-hidden="true">
+          <i class="on"></i><i></i><i></i>
         </div>
       </div>
 
-      <p class="dir-note">
-        <strong>▲</strong> means the target letter comes <em>later</em> in the alphabet (→ Z).
-        <strong>▼</strong> means it comes <em>earlier</em> (→ A).
-      </p>
+      <!-- Step 1: Thermal Distance & Column Independence -->
+      <div class="tut-pane" data-step="0">
+        <h2 id="rules-heading">Decode by Alphabet Distance</h2>
+        <p class="modal-copy">
+          Guess the 5-letter word in <strong>6 tries</strong>. Unlike Wordle, <strong>each column is independent</strong>:
+          every tile shows how close your letter is alphabetically to the secret letter in <em>that exact spot</em>.
+        </p>
 
-      <div class="settings-box">
-        <label class="toggle-row">
-          <span>
-            <strong>Show direction arrows (▲ / ▼)</strong>
-            <small>Turn off for hard-mode thermal-only play</small>
-          </span>
-          <input type="checkbox" id="toggle-arrows" checked>
-        </label>
-        <label class="toggle-row">
-          <span>
-            <strong>Allow any 5-letter word</strong>
-            <small>Skip built-in dictionary validation</small>
-          </span>
-          <input type="checkbox" id="toggle-anyword">
-        </label>
+        <div class="example-list">
+          <div class="ex-item">
+            <span class="ex-tile is-exact">M</span>
+            <p><strong>Exact (0 away)</strong> — Locked in!</p>
+          </div>
+          <div class="ex-item">
+            <span class="ex-tile is-hot">K<small class="pip">▲</small></span>
+            <p><strong>Hot (1–2 away)</strong> — Super close in the alphabet.</p>
+          </div>
+          <div class="ex-item">
+            <span class="ex-tile is-warm">R<small class="pip">▼</small></span>
+            <p><strong>Warm (3–6 away)</strong> — Getting warmer.</p>
+          </div>
+          <div class="ex-item">
+            <span class="ex-tile is-cold">B<small class="pip">▲</small></span>
+            <p><strong>Cold (7+ away)</strong> — Far away; jump further.</p>
+          </div>
+        </div>
       </div>
 
-      <button class="primary-btn" type="button" data-close="rules-modal">GOT IT</button>
+      <!-- Step 2: Arrows & Live Column Radar -->
+      <div class="tut-pane" data-step="1" hidden>
+        <h2>Follow the Arrow &amp; Radar</h2>
+        <p class="modal-copy">
+          Tiny arrows tell you which direction to shift: <strong>▲</strong> means go <strong>later (→ Z)</strong>,
+          and <strong>▼</strong> means go <strong>earlier (→ A)</strong>.
+        </p>
+
+        <div class="tut-diagram">
+          <div class="tut-clue-line">
+            <span class="ex-tile is-hot">K<small class="pip">▲</small></span>
+            <div>
+              <strong>Hot (1–2) toward Z</strong>
+              <small>Target must be 1 or 2 letters after K</small>
+            </div>
+          </div>
+          <div class="mini-ruler" aria-hidden="true">
+            <span>I</span><span>J</span><span class="mr-guess">K</span><span class="mr-hit">L</span><span class="mr-hit">M</span><span>N</span><span>O</span>
+          </div>
+        </div>
+
+        <p class="dir-note">
+          <strong>Live Column Radar:</strong> The <strong>A–Z strip</strong> and keyboard automatically highlight the remaining
+          possible letters for the slot you're typing into—and you can <strong>tap any revealed tile</strong> to read its clue!
+        </p>
+      </div>
+
+      <!-- Step 3: Interactive Hands-On Try-It -->
+      <div class="tut-pane" data-step="2" hidden>
+        <h2>Try One Quick Clue!</h2>
+        <p class="modal-copy">
+          You guessed <strong>H</strong> in Slot 1 and got <strong>Hot ▲</strong> (1–2 letters toward Z).
+          Tap the letter that fits:
+        </p>
+
+        <div class="tut-practice">
+          <div class="tut-clue-badge">
+            <span class="ex-tile is-hot">H<small class="pip">▲</small></span>
+            <span>Hot (1–2) · ▲ toward Z</span>
+          </div>
+          <div class="tut-choices" id="tut-choices">
+            <button type="button" class="tut-choice" data-letter="F">F</button>
+            <button type="button" class="tut-choice" data-letter="I">I</button>
+            <button type="button" class="tut-choice" data-letter="M">M</button>
+            <button type="button" class="tut-choice" data-letter="B">B</button>
+          </div>
+          <p class="tut-feedback" id="tut-feedback">Pick a letter above to test the clue.</p>
+        </div>
+
+        <div class="settings-box">
+          <label class="toggle-row">
+            <span>
+              <strong>Live Column Radar (A–Z helper)</strong>
+              <small>Highlights remaining candidates per column</small>
+            </span>
+            <input type="checkbox" id="toggle-radar" checked>
+          </label>
+          <label class="toggle-row">
+            <span>
+              <strong>Show direction arrows (▲ / ▼)</strong>
+              <small>Turn off for thermal-only Hard Mode</small>
+            </span>
+            <input type="checkbox" id="toggle-arrows" checked>
+          </label>
+          <label class="toggle-row">
+            <span>
+              <strong>Allow any 5-letter word</strong>
+              <small>Skip built-in dictionary validation</small>
+            </span>
+            <input type="checkbox" id="toggle-anyword">
+          </label>
+        </div>
+      </div>
+
+      <div class="tut-nav">
+        <button class="ghost-btn" id="tut-prev-btn" type="button">Back</button>
+        <button class="primary-btn" id="tut-next-btn" type="button">Next →</button>
+      </div>
     </div>
   </div>
 

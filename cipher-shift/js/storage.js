@@ -17,7 +17,9 @@ const DEFAULT_STATS = {
 const DEFAULT_PREFS = {
   muted: false,
   showArrows: true,
-  allowAnyWord: false
+  allowAnyWord: false,
+  columnRadar: true,
+  seenTutorial: false
 };
 
 export class StorageManager {

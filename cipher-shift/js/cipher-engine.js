@@ -81,6 +81,105 @@ export class CipherEngine {
   }
 
   /**
+   * Formats a list of candidate letter indices (0..25) into compact ranges like "L–M" or "I–J, L–M".
+   */
+  static formatLetterRanges(indices) {
+    if (!indices.length) return '—';
+    if (indices.length === 26) return 'A–Z';
+
+    const ranges = [];
+    let start = indices[0];
+    let prev = indices[0];
+    for (let i = 1; i <= indices.length; i++) {
+      const cur = indices[i];
+      if (cur === prev + 1) {
+        prev = cur;
+      } else {
+        const a = String.fromCharCode(65 + start);
+        const b = String.fromCharCode(65 + prev);
+        ranges.push(start === prev ? a : `${a}–${b}`);
+        start = cur;
+        prev = cur;
+      }
+    }
+    return ranges.join(', ');
+  }
+
+  /**
+   * Computes the exact remaining candidate letters for a single column by intersecting
+   * all previous thermal (and optional directional) clues in that column.
+   */
+  static getColumnDeduction(evaluations, colIndex, useArrows = true) {
+    let possible = Array.from({ length: 26 }, (_, i) => i);
+    let exactLetter = null;
+    let bestTemp = null;
+
+    for (const ev of evaluations) {
+      const cell = ev.cells[colIndex];
+      if (!cell) continue;
+      if (CipherEngine.isBetterTemp(cell.temp, bestTemp)) {
+        bestTemp = cell.temp;
+      }
+      if (cell.distance === 0) {
+        exactLetter = cell.letter;
+      }
+
+      const gIdx = cell.letter.charCodeAt(0) - 65;
+      possible = possible.filter(tIdx => {
+        const d = Math.abs(gIdx - tIdx);
+        if (cell.temp === 'exact' && d !== 0) return false;
+        if (cell.temp === 'hot' && (d < 1 || d > 2)) return false;
+        if (cell.temp === 'warm' && (d < 3 || d > 6)) return false;
+        if (cell.temp === 'cold' && d < 7) return false;
+
+        if (useArrows) {
+          if (cell.direction === 'up' && tIdx <= gIdx) return false;
+          if (cell.direction === 'down' && tIdx >= gIdx) return false;
+          if (cell.direction === 'none' && tIdx !== gIdx) return false;
+        }
+        return true;
+      });
+    }
+
+    const candidates = new Set(possible.map(i => String.fromCharCode(65 + i)));
+    const rangeLabel = CipherEngine.formatLetterRanges(possible);
+
+    let summary;
+    if (exactLetter) {
+      summary = `Col ${colIndex + 1} · ${exactLetter} locked ✓`;
+    } else if (possible.length === 26) {
+      summary = `Col ${colIndex + 1} · Any letter (A–Z)`;
+    } else {
+      summary = `Col ${colIndex + 1} · Possible: ${rangeLabel} (${possible.length} left)`;
+    }
+
+    return {
+      colIndex,
+      possibleIndices: possible,
+      candidates,
+      exactLetter,
+      bestTemp,
+      rangeLabel,
+      summary
+    };
+  }
+
+  /**
+   * Returns a plain-English explanation for any revealed tile when tapped or hovered.
+   */
+  static describeCell(cell, colIndex, useArrows = true) {
+    if (cell.distance === 0) {
+      return `Col ${colIndex + 1} · ${cell.letter} is Exact ✓`;
+    }
+
+    const tempNames = { hot: 'Hot (1–2)', warm: 'Warm (3–6)', cold: 'Cold (7+)' };
+    const singleEval = [{ cells: Array.from({ length: WORD_LENGTH }, (_, i) => (i === colIndex ? cell : null)) }];
+    const range = CipherEngine.getColumnDeduction(singleEval, colIndex, useArrows).rangeLabel;
+    const dirText = useArrows && cell.arrow ? ` ${cell.arrow}` : '';
+    return `Col ${colIndex + 1} · ${cell.letter} is ${tempNames[cell.temp]}${dirText} → ${range}`;
+  }
+
+  /**
    * Returns local date key formatted as YYYY-MM-DD so midnight resets cleanly
    * in the player's local timezone.
    */
