@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0B0F19">
+  <title>Cipher Shift — Daily Thermal Word Puzzle</title>
+  <meta name="description" content="Decode the hidden 5-letter word in 6 attempts using alphabetical temperature and directional clues.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-left">
+        <a class="icon-link" href="../" aria-label="Back to Mini Arcade" title="All Games">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+        </a>
+        <button class="icon-btn" id="rules-btn" type="button" aria-label="How to play and settings" title="How to play">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M9.6 9.2a2.5 2.5 0 0 1 4.8.8c0 1.6-2.4 2-2.4 3.5"/>
+            <circle cx="12" cy="17" r=".7" fill="currentColor"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="brand">
+        <h1 class="title">CIPHER SHIFT</h1>
+        <span class="sub-tag" id="puzzle-tag">DAILY #1</span>
+      </div>
+
+      <div class="header-right">
+        <button class="mode-pill" id="mode-btn" type="button" title="Switch between Daily and Practice mode">
+          Practice
+        </button>
+        <button class="icon-btn mute-btn" id="mute-btn" type="button" aria-label="Mute sound effects" aria-pressed="false" title="Toggle sound">
+          <svg class="icon-sound-on" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+            <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+            <path d="M18.5 5.5a9 9 0 0 1 0 13"/>
+          </svg>
+          <svg class="icon-sound-off" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+            <path d="M22 9l-6 6"/>
+            <path d="M16 9l6 6"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Thermal Scale & Arrow Direction Legend -->
+    <section class="legend" aria-label="Thermal distance key">
+      <div class="legend-scale">
+        <span class="leg-chip leg-cold"><i></i>Cold 7+</span>
+        <span class="leg-arrow" aria-hidden="true">→</span>
+        <span class="leg-chip leg-warm"><i></i>Warm 3–6</span>
+        <span class="leg-arrow" aria-hidden="true">→</span>
+        <span class="leg-chip leg-hot"><i></i>Hot 1–2</span>
+        <span class="leg-arrow" aria-hidden="true">→</span>
+        <span class="leg-chip leg-exact"><i></i>Exact</span>
+      </div>
+      <div class="legend-dir" id="legend-dir">
+        <span><b>▲</b> toward Z</span>
+        <span class="dot" aria-hidden="true">·</span>
+        <span><b>▼</b> toward A</span>
+      </div>
+    </section>
+
+    <!-- Toast Notification -->
+    <div class="toast-host" aria-live="polite" aria-atomic="true">
+      <div class="toast" id="toast" hidden></div>
+    </div>
+
+    <!-- 6x5 Puzzle Grid -->
+    <main class="board-stage">
+      <div class="grid" id="board" role="grid" aria-label="Cipher Shift 6 by 5 letter grid"></div>
+    </main>
+
+    <!-- On-Screen QWERTY Keyboard -->
+    <section class="keyboard" id="keyboard" aria-label="On-screen keyboard"></section>
+  </div>
+
+  <!-- Rules & Settings Modal -->
+  <div class="modal-backdrop" id="rules-modal" hidden role="dialog" aria-modal="true" aria-labelledby="rules-heading">
+    <div class="modal-card">
+      <button class="modal-close" type="button" data-close="rules-modal" aria-label="Close">×</button>
+      <p class="modal-kicker">DECODER BRIEFING</p>
+      <h2 id="rules-heading">How to Play</h2>
+      <p class="modal-copy">
+        Crack the hidden 5-letter word in <strong>6 attempts</strong>. Each tile is graded by its
+        <strong>alphabetical distance</strong> from the target letter in that exact slot.
+      </p>
+
+      <div class="example-list">
+        <div class="ex-item">
+          <span class="ex-tile is-exact">M</span>
+          <p><strong>Exact (0)</strong> — Right letter in the right spot.</p>
+        </div>
+        <div class="ex-item">
+          <span class="ex-tile is-hot">K<small class="pip">▲</small></span>
+          <p><strong>Hot (1–2)</strong> — 1 or 2 letters away (target is L or M).</p>
+        </div>
+        <div class="ex-item">
+          <span class="ex-tile is-warm">R<small class="pip">▼</small></span>
+          <p><strong>Warm (3–6)</strong> — Within 3 to 6 letters earlier (toward A).</p>
+        </div>
+        <div class="ex-item">
+          <span class="ex-tile is-cold">B<small class="pip">▲</small></span>
+          <p><strong>Cold (7+)</strong> — Far away; shift forward toward Z.</p>
+        </div>
+      </div>
+
+      <p class="dir-note">
+        <strong>▲</strong> means the target letter comes <em>later</em> in the alphabet (→ Z).
+        <strong>▼</strong> means it comes <em>earlier</em> (→ A).
+      </p>
+
+      <div class="settings-box">
+        <label class="toggle-row">
+          <span>
+            <strong>Show direction arrows (▲ / ▼)</strong>
+            <small>Turn off for hard-mode thermal-only play</small>
+          </span>
+          <input type="checkbox" id="toggle-arrows" checked>
+        </label>
+        <label class="toggle-row">
+          <span>
+            <strong>Allow any 5-letter word</strong>
+            <small>Skip built-in dictionary validation</small>
+          </span>
+          <input type="checkbox" id="toggle-anyword">
+        </label>
+      </div>
+
+      <button class="primary-btn" type="button" data-close="rules-modal">GOT IT</button>
+    </div>
+  </div>
+
+  <!-- Win / Loss Summary Modal -->
+  <div class="modal-backdrop" id="result-modal" hidden role="dialog" aria-modal="true" aria-labelledby="result-heading">
+    <div class="modal-card result-card">
+      <button class="modal-close" type="button" data-close="result-modal" aria-label="Close">×</button>
+      <p class="modal-kicker" id="result-kicker">SIGNAL DECODED</p>
+      <h2 id="result-heading">Cipher Cracked!</h2>
+
+      <div class="secret-reveal">
+        <span class="secret-label">SECRET WORD</span>
+        <div class="secret-letters" id="secret-letters"></div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-box">
+          <strong id="stat-attempts">0/6</strong>
+          <span>ATTEMPTS</span>
+        </div>
+        <div class="stat-box">
+          <strong id="stat-streak">0</strong>
+          <span>STREAK</span>
+        </div>
+        <div class="stat-box">
+          <strong id="stat-max-streak">0</strong>
+          <span>MAX STREAK</span>
+        </div>
+      </div>
+
+      <div class="result-actions">
+        <button class="share-btn" id="share-btn" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="9" y="9" width="11" height="11" rx="2"/>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+          </svg>
+          <span id="share-label">Share Results</span>
+        </button>
+        <button class="primary-btn" id="next-practice-btn" type="button">Next Practice Word</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

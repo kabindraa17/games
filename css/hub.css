@@ -187,6 +187,47 @@ html, body {
   transform: scale(1.08);
 }
 
+.preview-cipher {
+  background: linear-gradient(135deg, #0B0F19, #132036 55%, #0D2926);
+}
+
+.cipher-row {
+  display: flex;
+  gap: 8px;
+}
+
+.cipher-row i {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 9px;
+  font-style: normal;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 19px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  transition: transform 0.25s var(--ease);
+}
+
+.cipher-row i small {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  font-size: 8px;
+  opacity: 0.9;
+}
+
+.cipher-row .c-cold { background: #3B82F6; color: #FFFFFF; }
+.cipher-row .c-warm { background: #F59E0B; color: #1F1203; }
+.cipher-row .c-hot { background: #F43F5E; color: #FFFFFF; }
+.cipher-row .c-exact { background: #10B981; color: #042219; box-shadow: 0 0 14px rgba(16, 185, 129, 0.45); }
+
+.game-card:hover .cipher-row i:nth-child(4),
+.game-card:hover .cipher-row i:nth-child(5) {
+  transform: translateY(-4px);
+}
+
 .card-body {
   padding: 22px 24px 24px;
   display: flex;

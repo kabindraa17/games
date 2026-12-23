@@ -70,6 +70,27 @@
           <span class="play-cta">Play now <span aria-hidden="true">→</span></span>
         </div>
       </a>
+
+      <a class="game-card" href="cipher-shift/">
+        <div class="preview preview-cipher" aria-hidden="true">
+          <div class="cipher-row">
+            <i class="c-cold">S<small>▲</small></i>
+            <i class="c-warm">H<small>▼</small></i>
+            <i class="c-hot">I<small>▲</small></i>
+            <i class="c-exact">F</i>
+            <i class="c-exact">T</i>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="meta">
+            <span class="tag">Daily · Word Puzzle</span>
+            <span class="best" data-streak-key="cipher_shift_stats_v1" hidden></span>
+          </div>
+          <h2>Cipher Shift</h2>
+          <p>Crack the daily 5-letter word in 6 attempts using alphabetical temperature colors and directional shift clues.</p>
+          <span class="play-cta">Play now <span aria-hidden="true">→</span></span>
+        </div>
+      </a>
     </section>
   </main>
 
@@ -78,12 +99,24 @@
   </footer>
 
   <script>
-    // Read saved local high scores for each game if present.
+    // Read saved local high scores and streaks for each game if present.
     document.querySelectorAll('[data-best-key]').forEach(el => {
       try {
         const val = Number.parseInt(localStorage.getItem(el.dataset.bestKey) || '0', 10);
         if (val > 0) {
           el.textContent = `Best: ${val}`;
+          el.hidden = false;
+        }
+      } catch {
+        // Ignore storage errors.
+      }
+    });
+    document.querySelectorAll('[data-streak-key]').forEach(el => {
+      try {
+        const raw = localStorage.getItem(el.dataset.streakKey);
+        const stats = raw ? JSON.parse(raw) : null;
+        if (stats && stats.maxStreak > 0) {
+          el.textContent = `Best streak: ${stats.maxStreak}`;
           el.hidden = false;
         }
       } catch {
