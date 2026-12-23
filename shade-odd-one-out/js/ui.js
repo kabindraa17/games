@@ -36,6 +36,7 @@ export class UI {
       finalScore: document.getElementById('final-score'),
       finalBest: document.getElementById('final-best'),
       finalAccuracy: document.getElementById('final-accuracy'),
+      finalAccuracyDetail: document.getElementById('final-accuracy-detail'),
       finalStreak: document.getElementById('final-streak'),
       playAgainBtn: document.getElementById('play-again-btn'),
       changeModeBtn: document.getElementById('change-mode-btn')
@@ -178,7 +179,7 @@ export class UI {
     if (tile) tile.classList.add('is-reveal');
   }
 
-  showGameOver({ score, best, isNewBest, accuracy, bestStreak, rank }) {
+  showGameOver({ score, best, isNewBest, accuracy, tapAccuracy, avgResponseSec, bestStreak, rank }) {
     this.el.boardWrap.hidden = true;
     this.el.timerSection.hidden = true;
     this.el.hudStats.hidden = true;
@@ -192,6 +193,10 @@ export class UI {
     this.el.finalScore.textContent = String(score);
     this.el.finalBest.textContent = String(best);
     this.el.finalAccuracy.textContent = `${accuracy}%`;
+    this.el.finalAccuracyDetail.textContent =
+      avgResponseSec !== null
+        ? `${tapAccuracy}% taps · ${avgResponseSec.toFixed(1)}s avg`
+        : `${tapAccuracy}% taps`;
     this.el.finalStreak.textContent = String(bestStreak);
   }
 }

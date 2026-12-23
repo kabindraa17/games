@@ -59,6 +59,10 @@ export class GameState {
     this.correctTaps = 0;
     this.totalTaps = 0;
     this.timeLeft = ROUND_DURATION;
+    this.runElapsedSec = 0;
+    this.boardElapsedSec = 0;
+    this.totalSolveSec = 0;
+    this.totalParSec = 0;
     this.lastTickSecond = 6;
     this.isNewBest = false;
     this.board = null;
@@ -94,17 +98,33 @@ export class GameState {
     this.correctTaps = 0;
     this.totalTaps = 0;
     this.timeLeft = ROUND_DURATION;
+    this.runElapsedSec = 0;
+    this.boardElapsedSec = 0;
+    this.totalSolveSec = 0;
+    this.totalParSec = 0;
     this.lastTickSecond = 6;
     this.isNewBest = false;
     this.board = null;
     this.lastOddIndex = -1;
   }
 
-  recordCorrect() {
+  // Target solve time per grid size so larger grids get proportionally more scan time
+  // (2x2: 1.24s -> 4x4: 1.92s -> 8x8: 3.28s).
+  static getParTime(gridSize) {
+    return 0.9 + (gridSize - 1) * 0.34;
+  }
+
+  onNewBoard() {
+    this.boardElapsedSec = 0;
+  }
+
+  recordCorrect(gridSize = 2) {
     this.score += 1;
     this.correctTaps += 1;
     this.totalTaps += 1;
     this.streak += 1;
+    this.totalSolveSec += this.boardElapsedSec;
+    this.totalParSec += GameState.getParTime(gridSize);
     if (this.streak > this.bestStreak) {
       this.bestStreak = this.streak;
     }
@@ -121,8 +141,14 @@ export class GameState {
     return true;
   }
 
-  // Advances countdown timer in Classic mode. Returns { expired, tickSecond }.
+  // Advances active play time (both modes) and countdown timer (Classic only).
+  // Returns { expired, tickSecond }.
   tickTimer(dt) {
+    if (this.phase === 'PLAYING') {
+      this.runElapsedSec += dt;
+      this.boardElapsedSec += dt;
+    }
+
     if (this.mode !== 'classic') {
       return { expired: false, tickSecond: null };
     }
@@ -149,9 +175,32 @@ export class GameState {
     }
   }
 
-  getAccuracy() {
+  getTapAccuracy() {
     if (this.totalTaps === 0) return 0;
     return Math.round((this.correctTaps / this.totalTaps) * 100);
+  }
+
+  getAverageResponseSec() {
+    if (this.correctTaps === 0) return null;
+    return this.totalSolveSec / this.correctTaps;
+  }
+
+  // Time efficiency: ratio of cumulative grid par times to actual active play time
+  // (including time spent stalled on an unsolved board), capped at 1.0.
+  getTimeEfficiency() {
+    if (this.correctTaps === 0 || this.runElapsedSec <= 0) return 0;
+    return Math.min(1, this.totalParSec / this.runElapsedSec);
+  }
+
+  // Combined accuracy blends tap precision (P) with time efficiency (T):
+  //   accuracy = P * (0.5 + 0.5 * T)
+  // Fast, accurate play scores 100%; slow or stalled play lowers accuracy without
+  // ever allowing fast random tapping to exceed raw tap precision.
+  getAccuracy() {
+    if (this.totalTaps === 0 || this.correctTaps === 0) return 0;
+    const tapPrecision = this.correctTaps / this.totalTaps;
+    const timeEfficiency = this.getTimeEfficiency();
+    return Math.round(tapPrecision * (0.5 + 0.5 * timeEfficiency) * 100);
   }
 
   static getVisionRank(score) {

@@ -643,6 +643,12 @@ body {
   color: var(--warn);
 }
 
+.sum-detail {
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .gameover-actions {
   width: 100%;
   display: flex;

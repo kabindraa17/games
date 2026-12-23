@@ -28,6 +28,7 @@ function nextBoard() {
   const board = ColorGenerator.generateBoard(state.score, state.lastOddIndex);
   state.board = board;
   state.lastOddIndex = board.oddIndex;
+  state.onNewBoard();
   ui.renderBoard(board);
 }
 
@@ -50,6 +51,8 @@ function beginRevealAndEnd() {
       best: state.getBestScore(),
       isNewBest: state.isNewBest,
       accuracy: state.getAccuracy(),
+      tapAccuracy: state.getTapAccuracy(),
+      avgResponseSec: state.getAverageResponseSec(),
       bestStreak: state.bestStreak,
       rank: GameState.getVisionRank(state.score)
     });
@@ -66,7 +69,9 @@ function timerLoop(now) {
   lastFrameTime = now;
 
   const { expired, tickSecond } = state.tickTimer(dt);
-  ui.updateTimer(state.timeLeft);
+  if (state.mode === 'classic') {
+    ui.updateTimer(state.timeLeft);
+  }
 
   if (tickSecond !== null) {
     sound.playTick(tickSecond);
@@ -89,9 +94,9 @@ function startRun() {
 
   if (state.mode === 'classic') {
     ui.updateTimer(state.timeLeft);
-    lastFrameTime = performance.now();
-    rafId = requestAnimationFrame(timerLoop);
   }
+  lastFrameTime = performance.now();
+  rafId = requestAnimationFrame(timerLoop);
 }
 
 function handleTileTap(index) {
@@ -102,7 +107,7 @@ function handleTileTap(index) {
 
   if (index === state.board.oddIndex) {
     state.phase = 'ADVANCING';
-    state.recordCorrect();
+    state.recordCorrect(state.board.gridSize);
     sound.playCorrect(state.streak);
     ui.updateScore(state.score, state.streak);
     ui.markTileCorrect(index);
