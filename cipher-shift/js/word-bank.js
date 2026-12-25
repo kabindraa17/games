@@ -239,8 +239,8 @@ export class WordBank {
     return WordBank.VALID_SET.has(word.toUpperCase());
   }
 
-  static getByIndex(index) {
-    const list = WordBank.TARGETS;
+  static getByIndex(index, categoryId) {
+    const list = categoryId ? getCategory(categoryId).words : WordBank.TARGETS;
     return list[((index % list.length) + list.length) % list.length];
   }
 

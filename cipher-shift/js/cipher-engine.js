@@ -1,4 +1,5 @@
 // Core Cipher Shift rules: alphabetical distance, thermal tiers, directional clues, and daily seeding.
+import { DEFAULT_CATEGORY, getCategory } from './categories.js';
 import { WordBank } from './word-bank.js';
 
 export const WORD_LENGTH = 5;
@@ -206,15 +207,17 @@ export class CipherEngine {
   }
 
   /**
-   * Deterministic daily word selection:
-   * Hashes the YYYY-MM-DD date string with FNV-1a into a 32-bit seed, then runs
-   * one step of Mulberry32 PRNG to pick a uniform index in WordBank.TARGETS.
-   * Every player on the same calendar date gets the exact same secret word.
+   * Deterministic per-category daily word selection:
+   * Hashes `${dateKey}:${categoryId}` with FNV-1a into a 32-bit seed, then runs
+   * one step of Mulberry32 PRNG to pick a uniform index in that category's word list.
+   * Every player on the same calendar date and category gets the exact same secret word.
    */
-  static getDailyWord(dateKey = CipherEngine.getLocalDateKey()) {
+  static getDailyWord(dateKey = CipherEngine.getLocalDateKey(), categoryId = DEFAULT_CATEGORY) {
+    const category = getCategory(categoryId);
+    const seedStr = `${dateKey}:${category.id}`;
     let hash = 2166136261;
-    for (let i = 0; i < dateKey.length; i++) {
-      hash ^= dateKey.charCodeAt(i);
+    for (let i = 0; i < seedStr.length; i++) {
+      hash ^= seedStr.charCodeAt(i);
       hash = Math.imul(hash, 16777619);
     }
 
@@ -224,18 +227,19 @@ export class CipherEngine {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     const prng = ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 
-    const index = Math.floor(prng * WordBank.TARGETS.length);
-    return WordBank.getByIndex(index);
+    const index = Math.floor(prng * category.words.length);
+    return WordBank.getByIndex(index, category.id);
   }
 
   /**
    * Builds a spoiler-free emoji thermal grid for clipboard sharing.
    */
-  static buildShareText({ mode, puzzleNumber, evaluations, won, categoryLabel }) {
+  static buildShareText({ mode, puzzleNumber, evaluations, won, category }) {
+    const catTag = category ? ` · ${category.emoji} ${category.shortName}` : '';
     const header =
       mode === 'daily'
-        ? `Cipher Shift #${puzzleNumber} — ${won ? evaluations.length : 'X'}/${MAX_ATTEMPTS}`
-        : `Cipher Shift (Practice${categoryLabel ? ` · ${categoryLabel}` : ''}) — ${won ? evaluations.length : 'X'}/${MAX_ATTEMPTS}`;
+        ? `Cipher Shift #${puzzleNumber}${catTag} — ${won ? evaluations.length : 'X'}/${MAX_ATTEMPTS}`
+        : `Cipher Shift (Free Play${catTag}) — ${won ? evaluations.length : 'X'}/${MAX_ATTEMPTS}`;
 
     const rows = evaluations.map(ev => ev.cells.map(c => c.emoji).join(''));
     return `${header}\n\n${rows.join('\n')}\n\nhttps://kabindraa17.github.io/games/cipher-shift/`;

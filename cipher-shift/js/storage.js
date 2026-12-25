@@ -1,8 +1,9 @@
-// Persistence via localStorage for Daily progress, streaks, and user preferences.
+// Persistence via localStorage for per-category Daily progress, streaks, and user preferences.
+import { DEFAULT_CATEGORY, getCategory } from './categories.js';
 
 const KEYS = {
   stats: 'cipher_shift_stats_v1',
-  dailyState: 'cipher_shift_daily_v1',
+  dailyMap: 'cipher_shift_daily_v2',
   prefs: 'cipher_shift_prefs_v1'
 };
 
@@ -11,7 +12,8 @@ const DEFAULT_STATS = {
   maxStreak: 0,
   gamesPlayed: 0,
   gamesWon: 0,
-  lastCompletedDate: null
+  lastCompletedDate: null,
+  completedKeys: []
 };
 
 const DEFAULT_PREFS = {
@@ -20,7 +22,7 @@ const DEFAULT_PREFS = {
   allowAnyWord: false,
   columnRadar: true,
   seenTutorial: false,
-  practiceCategory: 'all'
+  selectedCategory: DEFAULT_CATEGORY
 };
 
 export class StorageManager {
@@ -43,7 +45,14 @@ export class StorageManager {
   }
 
   static getPrefs() {
-    return StorageManager._readJson(KEYS.prefs, DEFAULT_PREFS);
+    const prefs = StorageManager._readJson(KEYS.prefs, DEFAULT_PREFS);
+    // Migrate legacy practiceCategory if selectedCategory wasn't explicitly set
+    if (!prefs.selectedCategory && prefs.practiceCategory && prefs.practiceCategory !== 'all') {
+      prefs.selectedCategory = getCategory(prefs.practiceCategory).id;
+    } else {
+      prefs.selectedCategory = getCategory(prefs.selectedCategory).id;
+    }
+    return prefs;
   }
 
   static savePrefs(prefs) {
@@ -51,14 +60,17 @@ export class StorageManager {
   }
 
   static getStats() {
-    return StorageManager._readJson(KEYS.stats, DEFAULT_STATS);
+    const stats = StorageManager._readJson(KEYS.stats, DEFAULT_STATS);
+    if (!Array.isArray(stats.completedKeys)) stats.completedKeys = [];
+    return stats;
   }
 
-  static recordResult({ won, mode, dateKey }) {
+  static recordResult({ won, mode, dateKey, categoryId = DEFAULT_CATEGORY }) {
     const stats = StorageManager.getStats();
+    const completionKey = `${dateKey}:${categoryId}`;
 
-    // Prevent double-counting the same Daily puzzle if reloaded
-    if (mode === 'daily' && stats.lastCompletedDate === dateKey) {
+    // Prevent double-counting the same Daily category puzzle if reloaded
+    if (mode === 'daily' && stats.completedKeys.includes(completionKey)) {
       return stats;
     }
 
@@ -75,19 +87,40 @@ export class StorageManager {
 
     if (mode === 'daily') {
       stats.lastCompletedDate = dateKey;
+      stats.completedKeys = [...stats.completedKeys.filter(k => k.startsWith(`${dateKey}:`)), completionKey];
     }
 
     StorageManager._writeJson(KEYS.stats, stats);
     return stats;
   }
 
-  static getDailyState(dateKey) {
-    const saved = StorageManager._readJson(KEYS.dailyState, { dateKey: null, guesses: [], status: 'playing' });
-    if (saved.dateKey !== dateKey) return null;
+  static _getDailyBucket(dateKey) {
+    const saved = StorageManager._readJson(KEYS.dailyMap, { dateKey: null, categories: {} });
+    if (saved.dateKey !== dateKey || !saved.categories || typeof saved.categories !== 'object') {
+      return { dateKey, categories: {} };
+    }
     return saved;
   }
 
-  static saveDailyState({ dateKey, guesses, status }) {
-    StorageManager._writeJson(KEYS.dailyState, { dateKey, guesses, status });
+  static getDailyState(dateKey, categoryId = DEFAULT_CATEGORY) {
+    const bucket = StorageManager._getDailyBucket(dateKey);
+    return bucket.categories[categoryId] || null;
+  }
+
+  static saveDailyState({ dateKey, categoryId = DEFAULT_CATEGORY, guesses, status }) {
+    const bucket = StorageManager._getDailyBucket(dateKey);
+    bucket.categories[categoryId] = { guesses, status };
+    StorageManager._writeJson(KEYS.dailyMap, bucket);
+  }
+
+  static getDailyCompletionMap(dateKey) {
+    const bucket = StorageManager._getDailyBucket(dateKey);
+    const map = {};
+    for (const [catId, entry] of Object.entries(bucket.categories)) {
+      if (entry && (entry.status === 'won' || entry.status === 'lost')) {
+        map[catId] = entry.status;
+      }
+    }
+    return map;
   }
 }

@@ -1,5 +1,5 @@
-// Main Cipher Shift controller: Daily, Practice, and 6-Try Guided Tutorial modes.
-import { ALL_CATEGORY, getCategory } from './categories.js';
+// Main Cipher Shift controller: 18-category Daily, unlimited Free Play, and 6-Try Guided Tutorial modes.
+import { getCategory } from './categories.js';
 import { CipherEngine, MAX_ATTEMPTS, WORD_LENGTH } from './cipher-engine.js';
 import { SoundManager } from './sound.js';
 import { StorageManager } from './storage.js';
@@ -12,7 +12,8 @@ const sound = new SoundManager(prefs.muted);
 const ui = new GameUI();
 
 const state = {
-  mode: 'daily', // 'daily' | 'practice' | 'tutorial'
+  mode: 'daily', // 'daily' | 'freeplay' | 'tutorial'
+  categoryId: prefs.selectedCategory,
   dateKey: CipherEngine.getLocalDateKey(),
   puzzleNumber: CipherEngine.getDailyNumber(),
   target: '',
@@ -22,6 +23,10 @@ const state = {
   status: 'playing', // 'playing' | 'won' | 'lost'
   isRevealing: false
 };
+
+function currentCategory() {
+  return getCategory(state.categoryId);
+}
 
 function syncGuidance() {
   ui.clearInspectedTile();
@@ -41,10 +46,11 @@ function syncGuidance() {
 }
 
 function startDaily() {
+  const category = currentCategory();
   state.mode = 'daily';
   state.dateKey = CipherEngine.getLocalDateKey();
   state.puzzleNumber = CipherEngine.getDailyNumber();
-  state.target = CipherEngine.getDailyWord(state.dateKey);
+  state.target = CipherEngine.getDailyWord(state.dateKey, category.id);
   state.guesses = [];
   state.evaluations = [];
   state.currentInput = '';
@@ -54,10 +60,10 @@ function startDaily() {
   ui.closeAllModals();
   ui.resetVisuals();
   ui.setPreferences(prefs, false);
-  ui.setModeHeader('daily', state.puzzleNumber);
+  ui.setModeHeader('daily', state.puzzleNumber, category);
 
-  // Restore saved progress for today's Daily word if present
-  const saved = StorageManager.getDailyState(state.dateKey);
+  // Restore saved progress for today's Daily puzzle in this category if present
+  const saved = StorageManager.getDailyState(state.dateKey, category.id);
   if (saved && Array.isArray(saved.guesses) && saved.guesses.length > 0) {
     saved.guesses.slice(0, MAX_ATTEMPTS).forEach((word, rowIdx) => {
       const ev = CipherEngine.evaluateGuess(word, state.target);
@@ -75,7 +81,8 @@ function startDaily() {
           won: state.status === 'won',
           target: state.target,
           attempts: state.guesses.length,
-          stats
+          stats,
+          category
         });
       }, 280);
     }
@@ -84,16 +91,11 @@ function startDaily() {
   syncGuidance();
 }
 
-// Label for the chosen Practice category, or '' when playing the full word bank
-function practiceCategoryLabel() {
-  const category = getCategory(prefs.practiceCategory);
-  return category.id === ALL_CATEGORY ? '' : category.label;
-}
-
-function startPractice() {
+function startFreePlay() {
+  const category = currentCategory();
   const prevTarget = state.target;
-  state.mode = 'practice';
-  state.target = WordBank.getRandomWord(prevTarget, prefs.practiceCategory);
+  state.mode = 'freeplay';
+  state.target = WordBank.getRandomWord(prevTarget, category.id);
   state.guesses = [];
   state.evaluations = [];
   state.currentInput = '';
@@ -103,8 +105,7 @@ function startPractice() {
   ui.closeAllModals();
   ui.resetVisuals();
   ui.setPreferences(prefs, false);
-  ui.setModeHeader('practice', state.puzzleNumber, practiceCategoryLabel());
-  ui.setActiveCategory(getCategory(prefs.practiceCategory).id);
+  ui.setModeHeader('freeplay', state.puzzleNumber, category);
   syncGuidance();
 }
 
@@ -121,8 +122,28 @@ function startTutorial() {
   ui.resetVisuals();
   // Ensure arrows & Column Radar are visible during Tutorial without altering saved preferences
   ui.setPreferences(prefs, true);
-  ui.setModeHeader('tutorial', state.puzzleNumber);
+  ui.setModeHeader('tutorial', state.puzzleNumber, currentCategory());
   syncGuidance();
+}
+
+function selectCategory(categoryId) {
+  const category = getCategory(categoryId);
+  state.categoryId = category.id;
+  prefs.selectedCategory = category.id;
+  StorageManager.savePrefs(prefs);
+
+  if (state.mode === 'freeplay') {
+    startFreePlay();
+  } else {
+    startDaily();
+  }
+}
+
+function openCategoryPicker() {
+  if (state.isRevealing) return;
+  const dateKey = CipherEngine.getLocalDateKey();
+  const dailyCompletionMap = StorageManager.getDailyCompletionMap(dateKey);
+  ui.openCategoryModal({ selectedId: state.categoryId, dailyCompletionMap });
 }
 
 function fillTutorialWord() {
@@ -203,6 +224,7 @@ function handleSubmit() {
   }
 
   const evaluation = CipherEngine.evaluateGuess(guess, state.target);
+  const category = currentCategory();
   state.guesses.push(guess);
   state.evaluations.push(evaluation);
   state.currentInput = '';
@@ -217,6 +239,7 @@ function handleSubmit() {
   if (state.mode === 'daily') {
     StorageManager.saveDailyState({
       dateKey: state.dateKey,
+      categoryId: category.id,
       guesses: state.guesses,
       status: state.status
     });
@@ -241,7 +264,8 @@ function handleSubmit() {
             won: true,
             target: state.target,
             attempts: state.guesses.length,
-            stats: StorageManager.getStats()
+            stats: StorageManager.getStats(),
+            category
           });
         }, 680);
         return;
@@ -253,7 +277,8 @@ function handleSubmit() {
         const stats = StorageManager.recordResult({
           won: true,
           mode: state.mode,
-          dateKey: state.dateKey
+          dateKey: state.dateKey,
+          categoryId: category.id
         });
         setTimeout(() => {
           ui.showResultModal({
@@ -261,7 +286,8 @@ function handleSubmit() {
             won: true,
             target: state.target,
             attempts: state.guesses.length,
-            stats
+            stats,
+            category
           });
         }, 650);
       } else if (lost) {
@@ -269,7 +295,8 @@ function handleSubmit() {
         const stats = StorageManager.recordResult({
           won: false,
           mode: state.mode,
-          dateKey: state.dateKey
+          dateKey: state.dateKey,
+          categoryId: category.id
         });
         setTimeout(() => {
           ui.showResultModal({
@@ -277,7 +304,8 @@ function handleSubmit() {
             won: false,
             target: state.target,
             attempts: state.guesses.length,
-            stats
+            stats,
+            category
           });
         }, 420);
       }
@@ -291,7 +319,7 @@ async function handleShare() {
     puzzleNumber: state.puzzleNumber,
     evaluations: state.evaluations,
     won: state.status === 'won',
-    categoryLabel: practiceCategoryLabel()
+    category: currentCategory()
   });
 
   let copied = false;
@@ -335,24 +363,40 @@ ui.setMuteState(prefs.muted);
 ui.setPreferences(prefs, false);
 startDaily();
 
-// Mode switcher tabs (Daily / Practice / Tutorial)
+// Category selector pill & Relay-style modal
+ui.el.categoryBtn.addEventListener('click', openCategoryPicker);
+
+ui.el.catSearch.addEventListener('input', () => {
+  const dateKey = CipherEngine.getLocalDateKey();
+  ui.renderCategoryModal({
+    selectedId: state.categoryId,
+    dailyCompletionMap: StorageManager.getDailyCompletionMap(dateKey),
+    query: ui.el.catSearch.value
+  });
+});
+
+ui.el.catGrid.addEventListener('click', e => {
+  const card = e.target.closest('.cat-card');
+  if (!card || state.isRevealing) return;
+  selectCategory(card.dataset.category);
+});
+
+// Mode switcher tabs (Daily / Free Play / Tutorial)
 ui.el.modeTabs.forEach(tab => {
   tab.addEventListener('click', () => {
     if (state.isRevealing) return;
     const mode = tab.dataset.mode;
     if (mode === 'daily') startDaily();
-    else if (mode === 'practice') startPractice();
+    else if (mode === 'freeplay') startFreePlay();
     else if (mode === 'tutorial') startTutorial();
   });
 });
 
-// Practice category chips: picking one saves it and deals a new word from that list
-ui.el.categoryBar.addEventListener('click', e => {
-  const chip = e.target.closest('.cat-chip');
-  if (!chip || state.isRevealing || chip.dataset.category === prefs.practiceCategory) return;
-  prefs.practiceCategory = chip.dataset.category;
-  StorageManager.savePrefs(prefs);
-  startPractice();
+// New Free Play word button in header
+ui.el.newWordBtn.addEventListener('click', () => {
+  if (state.isRevealing) return;
+  startFreePlay();
+  ui.showToast(`New ${currentCategory().shortName} word`, 1300);
 });
 
 // Tutorial Coach 1-tap fill button & quick launch from Rules modal
@@ -441,9 +485,13 @@ ui.el.toggleAnyWord.addEventListener('change', () => {
 });
 
 ui.el.shareBtn.addEventListener('click', handleShare);
-ui.el.nextPracticeBtn.addEventListener('click', () => {
+ui.el.nextActionBtn.addEventListener('click', () => {
   if (state.mode === 'tutorial') startDaily();
-  else startPractice();
+  else startFreePlay();
+});
+ui.el.switchCatBtn.addEventListener('click', () => {
+  ui.closeModal(ui.el.resultModal);
+  openCategoryPicker();
 });
 
 // Close buttons & backdrop click

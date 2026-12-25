@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0B0F19">
   <title>Cipher Shift — Daily Thermal Word Puzzle</title>
-  <meta name="description" content="Decode the hidden 5-letter word in 6 attempts using alphabetical temperature and directional clues.">
+  <meta name="description" content="Decode the hidden 5-letter word in 6 attempts across 18 themed categories using alphabetical temperature and directional clues.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -13,52 +13,65 @@
   <div class="app">
     <!-- Header -->
     <header class="header">
-      <div class="header-left">
-        <a class="icon-link" href="../" aria-label="Back to Mini Arcade" title="All Games">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
-        </a>
-        <button class="icon-btn" id="rules-btn" type="button" aria-label="Rules and settings" title="Rules & settings">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="9"/>
-            <path d="M9.6 9.2a2.5 2.5 0 0 1 4.8.8c0 1.6-2.4 2-2.4 3.5"/>
-            <circle cx="12" cy="17" r=".7" fill="currentColor"/>
-          </svg>
-        </button>
+      <div class="header-top">
+        <div class="header-left">
+          <a class="icon-link" href="../" aria-label="Back to Mini Arcade" title="All Games">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+          </a>
+          <button class="icon-btn" id="rules-btn" type="button" aria-label="Rules and settings" title="Rules & settings">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M9.6 9.2a2.5 2.5 0 0 1 4.8.8c0 1.6-2.4 2-2.4 3.5"/>
+              <circle cx="12" cy="17" r=".7" fill="currentColor"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="brand">
+          <h1 class="title">CIPHER SHIFT</h1>
+          <span class="sub-tag" id="puzzle-tag">DAILY #1</span>
+        </div>
+
+        <div class="header-right">
+          <button class="icon-btn" id="new-word-btn" type="button" aria-label="New Free Play word" title="Deal new Free Play word" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+              <path d="M21 3v6h-6"/>
+            </svg>
+          </button>
+          <button class="icon-btn mute-btn" id="mute-btn" type="button" aria-label="Mute sound effects" aria-pressed="false" title="Toggle sound">
+            <svg class="icon-sound-on" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+              <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+              <path d="M18.5 5.5a9 9 0 0 1 0 13"/>
+            </svg>
+            <svg class="icon-sound-off" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+              <path d="M22 9l-6 6"/>
+              <path d="M16 9l6 6"/>
+            </svg>
+          </button>
+        </div>
       </div>
 
-      <div class="brand">
-        <h1 class="title">CIPHER SHIFT</h1>
-        <span class="sub-tag" id="puzzle-tag">DAILY #1</span>
-      </div>
-
-      <div class="header-right">
-        <button class="icon-btn mute-btn" id="mute-btn" type="button" aria-label="Mute sound effects" aria-pressed="false" title="Toggle sound">
-          <svg class="icon-sound-on" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M11 5L6 9H2v6h4l5 4V5z"/>
-            <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
-            <path d="M18.5 5.5a9 9 0 0 1 0 13"/>
-          </svg>
-          <svg class="icon-sound-off" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M11 5L6 9H2v6h4l5 4V5z"/>
-            <path d="M22 9l-6 6"/>
-            <path d="M16 9l6 6"/>
-          </svg>
+      <!-- Second Row (Relay Grid style): Always-Visible Category Selector Pill + Mode Switcher -->
+      <div class="sub-bar">
+        <button class="cat-pill" id="category-btn" type="button" aria-haspopup="dialog" aria-controls="category-modal" title="Choose word category">
+          <span class="cat-pill-icon" id="category-pill-icon" aria-hidden="true"></span>
+          <span class="cat-pill-name" id="category-pill-name">Daily Mix</span>
+          <svg class="cat-pill-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
         </button>
+
+        <nav class="mode-pill-group" role="group" aria-label="Game mode">
+          <button class="mode-seg" id="tab-daily" type="button" data-mode="daily" aria-pressed="true">Daily</button>
+          <button class="mode-seg" id="tab-freeplay" type="button" data-mode="freeplay" aria-pressed="false">Free Play</button>
+          <button class="mode-seg mode-seg-tut" id="tab-tutorial" type="button" data-mode="tutorial" aria-pressed="false" title="6-Try Guided Tutorial">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L2 8l10 5 10-5-10-5z"/><path d="M6 10.5V16c0 1.8 2.7 3.2 6 3.2s6-1.4 6-3.2v-5.5"/></svg>
+            <span class="tut-label">Tutorial</span>
+          </button>
+        </nav>
       </div>
     </header>
-
-    <!-- Mode Bar: Daily / Practice / Guided Tutorial -->
-    <nav class="mode-bar" aria-label="Game mode">
-      <button class="mode-tab" id="tab-daily" type="button" data-mode="daily" aria-pressed="true">Daily</button>
-      <button class="mode-tab" id="tab-practice" type="button" data-mode="practice" aria-pressed="false">Practice</button>
-      <button class="mode-tab mode-tab-tut" id="tab-tutorial" type="button" data-mode="tutorial" aria-pressed="false">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L2 8l10 5 10-5-10-5z"/><path d="M6 10.5V16c0 1.8 2.7 3.2 6 3.2s6-1.4 6-3.2v-5.5"/></svg>
-        <span>Tutorial</span>
-      </button>
-    </nav>
-
-    <!-- Practice word categories (visible only in Practice mode) -->
-    <div class="category-bar" id="category-bar" role="group" aria-label="Practice word category" hidden></div>
 
     <!-- Thermal Scale & Arrow Direction Legend -->
     <section class="legend" aria-label="Thermal distance key">
@@ -110,6 +123,34 @@
     <section class="keyboard" id="keyboard" aria-label="On-screen keyboard"></section>
   </div>
 
+  <!-- Relay-Style 18-Category Picker Modal -->
+  <div class="modal-backdrop" id="category-modal" hidden role="dialog" aria-modal="true" aria-labelledby="cat-modal-title">
+    <div class="modal-card cat-modal-card">
+      <div class="cat-modal-head">
+        <div>
+          <p class="modal-kicker" id="cat-completed-count">0/18 COMPLETED TODAY</p>
+          <h2 id="cat-modal-title">Select Category</h2>
+        </div>
+        <button class="modal-close cat-close" type="button" data-close="category-modal" aria-label="Close categories">×</button>
+      </div>
+
+      <div class="cat-search-wrap">
+        <div class="cat-search-box">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"/>
+            <path d="M20 20l-3.5-3.5"/>
+          </svg>
+          <input id="cat-search" type="text" placeholder="Filter 18 categories…" autocomplete="off" spellcheck="false">
+        </div>
+        <p class="cat-search-note">
+          The secret word comes from your chosen theme, while any valid 5-letter English word can be guessed.
+        </p>
+      </div>
+
+      <div class="cat-grid" id="cat-grid" role="listbox" aria-label="Word categories"></div>
+    </div>
+  </div>
+
   <!-- Quick Rules & Settings Modal -->
   <div class="modal-backdrop" id="rules-modal" hidden role="dialog" aria-modal="true" aria-labelledby="rules-heading">
     <div class="modal-card">
@@ -117,7 +158,7 @@
       <p class="modal-kicker">DECODER BRIEFING</p>
       <h2 id="rules-heading">How to Play</h2>
       <p class="modal-copy">
-        Crack the 5-letter word in <strong>6 attempts</strong>. Each column is independent—tiles show the
+        Crack the 5-letter word in <strong>6 attempts</strong> across <strong>18 categories</strong>. Each column is independent—tiles show the
         <strong>alphabetical distance</strong> from the secret letter in that exact slot.
       </p>
 
@@ -185,7 +226,7 @@
       <p class="result-note" id="result-note" hidden></p>
 
       <div class="secret-reveal">
-        <span class="secret-label">SECRET WORD</span>
+        <span class="secret-label" id="secret-label">SECRET WORD</span>
         <div class="secret-letters" id="secret-letters"></div>
       </div>
 
@@ -212,7 +253,8 @@
           </svg>
           <span id="share-label">Share Results</span>
         </button>
-        <button class="primary-btn" id="next-practice-btn" type="button">Next Practice Word</button>
+        <button class="primary-btn" id="next-action-btn" type="button">Next Free Play Word</button>
+        <button class="ghost-btn" id="switch-cat-btn" type="button" hidden>Switch Category</button>
       </div>
     </div>
   </div>

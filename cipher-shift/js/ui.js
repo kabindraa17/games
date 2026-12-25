@@ -1,5 +1,5 @@
-// DOM rendering, staggered 3D flip animations, live A-Z column radar, tutorial coach, and modals.
-import { CATEGORIES } from './categories.js';
+// DOM rendering, staggered 3D flip animations, live A-Z column radar, Relay-style category modal, and modals.
+import { CATEGORIES, getCategoryIconSvg } from './categories.js';
 import { CipherEngine, MAX_ATTEMPTS, WORD_LENGTH } from './cipher-engine.js';
 
 const KEYBOARD_ROWS = [
@@ -16,6 +16,11 @@ const ARROW_SVG = {
   right: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9M8.5 4l4 4-4 4"/></svg>'
 };
 
+const CHECK_SVG =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>';
+const CROSS_SVG =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6l-12 12"/></svg>';
+
 export class GameUI {
   constructor() {
     this.el = {
@@ -23,12 +28,20 @@ export class GameUI {
       board: document.getElementById('board'),
       keyboard: document.getElementById('keyboard'),
       puzzleTag: document.getElementById('puzzle-tag'),
-      modeTabs: [...document.querySelectorAll('.mode-tab')],
-      categoryBar: document.getElementById('category-bar'),
+      modeTabs: [...document.querySelectorAll('.mode-seg')],
+      categoryBtn: document.getElementById('category-btn'),
+      categoryPillIcon: document.getElementById('category-pill-icon'),
+      categoryPillName: document.getElementById('category-pill-name'),
+      newWordBtn: document.getElementById('new-word-btn'),
       muteBtn: document.getElementById('mute-btn'),
       rulesBtn: document.getElementById('rules-btn'),
       legendDir: document.getElementById('legend-dir'),
       toast: document.getElementById('toast'),
+
+      categoryModal: document.getElementById('category-modal'),
+      catCompletedCount: document.getElementById('cat-completed-count'),
+      catSearch: document.getElementById('cat-search'),
+      catGrid: document.getElementById('cat-grid'),
 
       coachBanner: document.getElementById('coach-banner'),
       coachStep: document.getElementById('coach-step'),
@@ -50,13 +63,15 @@ export class GameUI {
       resultHeading: document.getElementById('result-heading'),
       resultNote: document.getElementById('result-note'),
       resultStatsRow: document.getElementById('result-stats-row'),
+      secretLabel: document.getElementById('secret-label'),
       secretLetters: document.getElementById('secret-letters'),
       statAttempts: document.getElementById('stat-attempts'),
       statStreak: document.getElementById('stat-streak'),
       statMaxStreak: document.getElementById('stat-max-streak'),
       shareBtn: document.getElementById('share-btn'),
       shareLabel: document.getElementById('share-label'),
-      nextPracticeBtn: document.getElementById('next-practice-btn')
+      nextActionBtn: document.getElementById('next-action-btn'),
+      switchCatBtn: document.getElementById('switch-cat-btn')
     };
 
     this.rows = [];
@@ -69,30 +84,84 @@ export class GameUI {
     this.columnRadar = true;
     this.inspectedTile = null;
 
-    this._buildCategoryBar();
     this._buildBoard();
     this._buildAlphaStrip();
     this._buildKeyboard();
   }
 
-  _buildCategoryBar() {
-    for (const { id, label, icon } of CATEGORIES) {
+  setCategoryPill(category) {
+    this.el.categoryPillIcon.innerHTML = getCategoryIconSvg(category.icon);
+    this.el.categoryPillIcon.style.color = category.accent;
+    this.el.categoryPillName.textContent = category.shortName;
+    this.el.categoryBtn.style.borderColor = `${category.accent}66`;
+  }
+
+  renderCategoryModal({ selectedId, dailyCompletionMap = {}, query = '' }) {
+    const completedCount = Object.values(dailyCompletionMap).filter(Boolean).length;
+    this.el.catCompletedCount.textContent = `${completedCount}/${CATEGORIES.length} COMPLETED TODAY`;
+
+    const q = query.trim().toLowerCase();
+    const filtered = CATEGORIES.filter(cat => {
+      if (!q) return true;
+      return (
+        cat.name.toLowerCase().includes(q) ||
+        cat.shortName.toLowerCase().includes(q) ||
+        cat.description.toLowerCase().includes(q)
+      );
+    });
+
+    this.el.catGrid.innerHTML = '';
+
+    if (filtered.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'cat-empty';
+      empty.textContent = 'No categories match your filter.';
+      this.el.catGrid.appendChild(empty);
+      return;
+    }
+
+    for (const cat of filtered) {
+      const isSelected = cat.id === selectedId;
+      const dailyStatus = dailyCompletionMap[cat.id];
+
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'cat-chip';
-      btn.dataset.category = id;
-      btn.setAttribute('aria-pressed', 'false');
-      btn.innerHTML = `<span aria-hidden="true">${icon}</span>${label}`;
-      this.el.categoryBar.appendChild(btn);
+      btn.className = `cat-card${isSelected ? ' is-selected' : ''}`;
+      btn.dataset.category = cat.id;
+      btn.setAttribute('role', 'option');
+      btn.setAttribute('aria-selected', String(isSelected));
+      if (isSelected) {
+        btn.style.borderColor = cat.accent;
+        btn.style.boxShadow = `0 0 0 1px ${cat.accent}55`;
+      }
+
+      const statusBadge =
+        dailyStatus === 'won'
+          ? `<span class="cat-badge is-won" title="Solved today">${CHECK_SVG}</span>`
+          : dailyStatus === 'lost'
+            ? `<span class="cat-badge is-lost" title="Played today">${CROSS_SVG}</span>`
+            : '';
+
+      btn.innerHTML = `
+        <span class="cat-card-icon" style="background:${cat.accent}20;color:${cat.accent}">
+          ${getCategoryIconSvg(cat.icon)}
+        </span>
+        <span class="cat-card-body">
+          <span class="cat-card-top">
+            <span class="cat-card-title">${cat.shortName}</span>
+            ${statusBadge}
+          </span>
+          <span class="cat-card-desc">${cat.description}</span>
+        </span>
+      `;
+      this.el.catGrid.appendChild(btn);
     }
   }
 
-  setActiveCategory(activeId) {
-    for (const chip of this.el.categoryBar.children) {
-      const active = chip.dataset.category === activeId;
-      chip.setAttribute('aria-pressed', String(active));
-      if (active) chip.scrollIntoView({ block: 'nearest', inline: 'center' });
-    }
+  openCategoryModal({ selectedId, dailyCompletionMap }) {
+    this.el.catSearch.value = '';
+    this.renderCategoryModal({ selectedId, dailyCompletionMap, query: '' });
+    this.openModal(this.el.categoryModal);
   }
 
   _buildBoard() {
@@ -196,21 +265,29 @@ export class GameUI {
     }
   }
 
-  setModeHeader(mode, puzzleNumber, categoryLabel = '') {
+  setModeHeader(mode, puzzleNumber, category) {
     this.el.modeTabs.forEach(tab => {
       tab.setAttribute('aria-pressed', String(tab.dataset.mode === mode));
     });
 
     this.el.app.classList.toggle('is-tutorial', mode === 'tutorial');
-    this.el.app.classList.toggle('is-practice', mode === 'practice');
-    this.el.categoryBar.hidden = mode !== 'practice';
-    this.el.puzzleTag.classList.remove('is-practice', 'is-tutorial');
+    this.el.app.classList.toggle('is-freeplay', mode === 'freeplay');
+    this.el.newWordBtn.hidden = mode !== 'freeplay';
+    this.el.puzzleTag.classList.remove('is-freeplay', 'is-tutorial');
+    this.el.puzzleTag.style.color = '';
+
+    if (category) {
+      this.setCategoryPill(category);
+    }
 
     if (mode === 'daily') {
       this.el.puzzleTag.textContent = `DAILY #${puzzleNumber}`;
-    } else if (mode === 'practice') {
-      this.el.puzzleTag.textContent = categoryLabel ? `PRACTICE · ${categoryLabel.toUpperCase()}` : 'PRACTICE MODE';
-      this.el.puzzleTag.classList.add('is-practice');
+      if (category) this.el.puzzleTag.style.color = category.accent;
+    } else if (mode === 'freeplay') {
+      this.el.puzzleTag.textContent = category
+        ? `FREE PLAY · ${category.shortName.toUpperCase()}`
+        : 'FREE PLAY';
+      this.el.puzzleTag.classList.add('is-freeplay');
     } else {
       this.el.puzzleTag.textContent = 'GUIDED TUTORIAL';
       this.el.puzzleTag.classList.add('is-tutorial');
@@ -465,15 +542,20 @@ export class GameUI {
   }
 
   closeAllModals() {
+    this.el.categoryModal.hidden = true;
     this.el.rulesModal.hidden = true;
     this.el.resultModal.hidden = true;
   }
 
   isAnyModalOpen() {
-    return !this.el.rulesModal.hidden || !this.el.resultModal.hidden;
+    return (
+      !this.el.categoryModal.hidden ||
+      !this.el.rulesModal.hidden ||
+      !this.el.resultModal.hidden
+    );
   }
 
-  showResultModal({ mode, won, target, attempts, stats }) {
+  showResultModal({ mode, won, target, attempts, stats, category }) {
     this.el.secretLetters.innerHTML = target
       .split('')
       .map(ch => `<span>${ch}</span>`)
@@ -488,7 +570,9 @@ export class GameUI {
       this.el.resultNote.hidden = false;
       this.el.resultStatsRow.hidden = true;
       this.el.shareBtn.hidden = true;
-      this.el.nextPracticeBtn.textContent = "Play Today's Daily Puzzle →";
+      this.el.secretLabel.textContent = 'SECRET WORD';
+      this.el.nextActionBtn.textContent = "Play Today's Daily Puzzle →";
+      this.el.switchCatBtn.hidden = true;
     } else {
       this.el.resultKicker.textContent = won ? 'SIGNAL DECODED' : 'SIGNAL LOST';
       this.el.resultKicker.classList.toggle('is-loss', !won);
@@ -496,11 +580,18 @@ export class GameUI {
       this.el.resultNote.hidden = true;
       this.el.resultStatsRow.hidden = false;
       this.el.shareBtn.hidden = false;
+      this.el.secretLabel.textContent = category
+        ? `SECRET WORD · ${category.shortName.toUpperCase()}`
+        : 'SECRET WORD';
       this.el.statAttempts.textContent = won ? `${attempts}/${MAX_ATTEMPTS}` : `X/${MAX_ATTEMPTS}`;
       this.el.statStreak.textContent = String(stats.currentStreak);
       this.el.statMaxStreak.textContent = String(stats.maxStreak);
       this.el.shareLabel.textContent = 'Share Results';
-      this.el.nextPracticeBtn.textContent = 'Next Practice Word';
+      this.el.nextActionBtn.textContent =
+        mode === 'daily' ? 'Play Free Play' : 'Next Free Play Word';
+      this.el.switchCatBtn.hidden = false;
+      this.el.switchCatBtn.textContent =
+        mode === 'daily' ? 'Play Another Daily Category' : 'Switch Category';
     }
 
     this.openModal(this.el.resultModal);
