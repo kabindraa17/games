@@ -1,3 +1,5 @@
+import { CATEGORIES, getCategory } from './categories.js';
+
 // Curated 5-letter English word bank (zero external dictionaries).
 // TARGETS: 220+ recognizable everyday words used as puzzle answers.
 // EXTRA_VALID: additional common 5-letter guesses accepted during validation.
@@ -227,7 +229,11 @@ function parseWords(block) {
 
 export class WordBank {
   static TARGETS = parseWords(RAW_TARGETS);
-  static VALID_SET = new Set([...WordBank.TARGETS, ...parseWords(RAW_EXTRA_VALID)]);
+  static VALID_SET = new Set([
+    ...WordBank.TARGETS,
+    ...parseWords(RAW_EXTRA_VALID),
+    ...CATEGORIES.flatMap(c => c.words || [])
+  ]);
 
   static isValidWord(word) {
     return WordBank.VALID_SET.has(word.toUpperCase());
@@ -238,8 +244,8 @@ export class WordBank {
     return list[((index % list.length) + list.length) % list.length];
   }
 
-  static getRandomWord(exclude = '') {
-    const list = WordBank.TARGETS;
+  static getRandomWord(exclude = '', categoryId) {
+    const list = getCategory(categoryId).words || WordBank.TARGETS;
     let candidate = list[Math.floor(Math.random() * list.length)];
     if (candidate === exclude && list.length > 1) {
       candidate = list[(list.indexOf(candidate) + 1 + Math.floor(Math.random() * (list.length - 1))) % list.length];

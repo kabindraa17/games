@@ -19,7 +19,8 @@ const DEFAULT_PREFS = {
   showArrows: true,
   allowAnyWord: false,
   columnRadar: true,
-  seenTutorial: false
+  seenTutorial: false,
+  practiceCategory: 'all'
 };
 
 export class StorageManager {

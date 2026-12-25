@@ -1,0 +1,72 @@
+// Themed word lists for Practice mode. Kept separate from WordBank.TARGETS because the
+// Daily word is picked by index into TARGETS: changing that list would change Daily answers.
+
+const parse = block => block.trim().split(/\s+/);
+
+export const ALL_CATEGORY = 'all';
+
+export const CATEGORIES = [
+  { id: ALL_CATEGORY, label: 'All', icon: '🎲', words: null },
+  {
+    id: 'animals', label: 'Animals', icon: '🐾',
+    words: parse(`
+      BISON CAMEL COBRA CRANE DINGO EAGLE EGRET FINCH GECKO GOOSE
+      HERON HIPPO HORSE HOUND HYENA KOALA LEMUR LLAMA MACAW MOOSE
+      MOUSE OTTER PANDA PUPPY QUAIL RAVEN RHINO ROBIN SHARK SHEEP
+      SHREW SKUNK SLOTH SNAIL SNAKE SQUID STORK TAPIR TIGER TROUT
+      VIPER WHALE ZEBRA`)
+  },
+  {
+    id: 'food', label: 'Food', icon: '🍕',
+    words: parse(`
+      APPLE BACON BAGEL BERRY BREAD CANDY COCOA CREAM CREPE CURRY
+      DONUT FRIES GRAPE GRAVY GUAVA HONEY JELLY JUICE KEBAB LATTE
+      LEMON MANGO MELON MOCHA OLIVE ONION PASTA PEACH PECAN PESTO
+      PIZZA PRAWN RAMEN SALAD SALSA SAUCE SPICE STEAK SUGAR SUSHI
+      SYRUP TOAST WHEAT`)
+  },
+  {
+    id: 'nature', label: 'Nature', icon: '🌿',
+    words: parse(`
+      BEACH BLOOM BROOK CEDAR CLIFF CLOUD CORAL CREEK DAISY EARTH
+      FIELD FJORD FLOOD FLORA FROST GROVE LILAC MAPLE MARSH OCEAN
+      ORBIT PETAL PLANT POPPY RIDGE RIVER SHORE SOLAR STONE STORM
+      SUNNY SWAMP THORN TULIP WATER WINDY WORLD`)
+  },
+  {
+    id: 'people', label: 'People', icon: '🧑‍🚀',
+    words: parse(`
+      ACTOR AGENT BAKER BRIDE BUYER CHIEF CHILD CLERK CLOWN COACH
+      DIVER DONOR GAMER GIANT GUARD GUEST GUIDE JUDGE JUROR MAYOR
+      MEDIC MINER NINJA NURSE OWNER PILOT QUEEN RACER RIDER RIVAL
+      SAINT SCOUT SKIER SMITH THIEF TUTOR VOTER WITCH WOMAN`)
+  },
+  {
+    id: 'home', label: 'Home', icon: '🏠',
+    words: parse(`
+      ATTIC BENCH BROOM BRUSH CHAIR CHEST CLOCK COUCH DRYER DUVET
+      FENCE FLOOR FRAME GLASS KNIFE LINEN MIXER MOWER PATIO PHONE
+      PLATE PORCH QUILT RADIO RAZOR SHELF SPOON STOOL STOVE TABLE
+      TORCH TOWEL VAULT`)
+  },
+  {
+    id: 'music', label: 'Music', icon: '🎵',
+    words: parse(`
+      ALBUM BANJO BRASS CELLO CHANT CHIME CHOIR CHORD DANCE DISCO
+      DRUMS FLUTE FORTE LYRIC METAL MUSIC OPERA ORGAN PIANO PITCH
+      POLKA REMIX RUMBA SALSA SCALE SONIC SOUND SWING TANGO
+      TEMPO TENOR VINYL VIOLA VOCAL WALTZ`)
+  },
+  {
+    id: 'tech', label: 'Tech', icon: '💻',
+    words: parse(`
+      ARRAY AUDIO CABLE CACHE CLICK CLONE CLOUD CODEC DEBUG DRIVE
+      DRONE EMAIL EMOJI FIBER INDEX INPUT LASER LOGIC LOGIN MACRO
+      MEDIA MODEM MOUSE PATCH PIXEL PROXY QUERY QUEUE RADAR ROBOT
+      ROUTE SETUP STACK TOKEN VIDEO VIRUS`)
+  }
+];
+
+export function getCategory(id) {
+  return CATEGORIES.find(c => c.id === id) || CATEGORIES[0];
+}

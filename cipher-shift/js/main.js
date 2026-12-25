@@ -1,4 +1,5 @@
 // Main Cipher Shift controller: Daily, Practice, and 6-Try Guided Tutorial modes.
+import { ALL_CATEGORY, getCategory } from './categories.js';
 import { CipherEngine, MAX_ATTEMPTS, WORD_LENGTH } from './cipher-engine.js';
 import { SoundManager } from './sound.js';
 import { StorageManager } from './storage.js';
@@ -83,10 +84,16 @@ function startDaily() {
   syncGuidance();
 }
 
+// Label for the chosen Practice category, or '' when playing the full word bank
+function practiceCategoryLabel() {
+  const category = getCategory(prefs.practiceCategory);
+  return category.id === ALL_CATEGORY ? '' : category.label;
+}
+
 function startPractice() {
   const prevTarget = state.target;
   state.mode = 'practice';
-  state.target = WordBank.getRandomWord(prevTarget);
+  state.target = WordBank.getRandomWord(prevTarget, prefs.practiceCategory);
   state.guesses = [];
   state.evaluations = [];
   state.currentInput = '';
@@ -96,7 +103,8 @@ function startPractice() {
   ui.closeAllModals();
   ui.resetVisuals();
   ui.setPreferences(prefs, false);
-  ui.setModeHeader('practice', state.puzzleNumber);
+  ui.setModeHeader('practice', state.puzzleNumber, practiceCategoryLabel());
+  ui.setActiveCategory(getCategory(prefs.practiceCategory).id);
   syncGuidance();
 }
 
@@ -282,7 +290,8 @@ async function handleShare() {
     mode: state.mode,
     puzzleNumber: state.puzzleNumber,
     evaluations: state.evaluations,
-    won: state.status === 'won'
+    won: state.status === 'won',
+    categoryLabel: practiceCategoryLabel()
   });
 
   let copied = false;
@@ -335,6 +344,15 @@ ui.el.modeTabs.forEach(tab => {
     else if (mode === 'practice') startPractice();
     else if (mode === 'tutorial') startTutorial();
   });
+});
+
+// Practice category chips: picking one saves it and deals a new word from that list
+ui.el.categoryBar.addEventListener('click', e => {
+  const chip = e.target.closest('.cat-chip');
+  if (!chip || state.isRevealing || chip.dataset.category === prefs.practiceCategory) return;
+  prefs.practiceCategory = chip.dataset.category;
+  StorageManager.savePrefs(prefs);
+  startPractice();
 });
 
 // Tutorial Coach 1-tap fill button & quick launch from Rules modal

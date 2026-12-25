@@ -172,6 +172,53 @@ body {
   color: #E0F2FE;
 }
 
+/* Practice Category Chips */
+.category-bar {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  padding: 4px 0 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  touch-action: pan-x;
+}
+
+.category-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.category-bar[hidden] {
+  display: none;
+}
+
+.cat-chip {
+  flex: none;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font: 700 11.5px/1 var(--font-mono);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  touch-action: pan-x;
+  cursor: pointer;
+  transition: background-color 0.18s, border-color 0.18s, color 0.18s;
+}
+
+.cat-chip:hover {
+  color: var(--text);
+  border-color: var(--border-active);
+}
+
+.cat-chip[aria-pressed="true"] {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.6);
+  color: var(--warm);
+}
+
 /* Guided Tutorial Coach Banner */
 .coach {
   margin: 2px 0 4px;
@@ -421,6 +468,10 @@ body {
   gap: 5px;
 }
 
+.app.is-practice .grid {
+  width: min(304px, 100%, calc((100dvh - 454px) * 5 / 6));
+}
+
 .app.is-tutorial .grid {
   width: min(272px, 100%, calc((100dvh - 480px) * 5 / 6));
 }
@@ -517,20 +568,49 @@ body {
   color: #FFFFFF;
 }
 
-/* Subtle directional pip inside non-exact tiles */
+/* Clear directional arrow badge inside non-exact tiles (← top-left toward A, → top-right toward Z) */
 .tile-pip {
   position: absolute;
-  top: 4px;
-  right: 5px;
-  font-size: 9px;
-  line-height: 1;
-  font-weight: 900;
-  opacity: 0.9;
+  top: 3px;
+  right: 4px;
+  width: 13px;
+  height: 13px;
+  display: grid;
+  place-items: center;
+  opacity: 0.95;
   pointer-events: none;
+}
+
+.tile-pip[hidden] {
+  display: none;
+}
+
+.tile-pip.is-left {
+  left: 4px;
+  right: auto;
+}
+
+.tile-pip.is-right {
+  right: 4px;
+  left: auto;
+}
+
+.tile-pip svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .tile-letter {
   line-height: 1;
+}
+
+.tile.is-revealed:not(.t-exact) .tile-letter {
+  transform: translateY(2px);
 }
 
 /* Live Column Deduction Radar */
@@ -822,7 +902,19 @@ body {
   position: absolute;
   top: 2px;
   right: 3px;
-  font-size: 8px;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.ex-tile .pip.is-left {
+  left: 3px;
+  right: auto;
+}
+
+.ex-tile .pip.is-right {
+  right: 3px;
+  left: auto;
 }
 
 .ex-tile.is-exact { background: var(--exact); color: #042219; box-shadow: 0 0 12px rgba(16, 185, 129, 0.45); }

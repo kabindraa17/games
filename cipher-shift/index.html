@@ -57,21 +57,24 @@
       </button>
     </nav>
 
+    <!-- Practice word categories (visible only in Practice mode) -->
+    <div class="category-bar" id="category-bar" role="group" aria-label="Practice word category" hidden></div>
+
     <!-- Thermal Scale & Arrow Direction Legend -->
     <section class="legend" aria-label="Thermal distance key">
       <div class="legend-scale">
         <span class="leg-chip leg-cold"><i></i>Cold 7+</span>
-        <span class="leg-arrow" aria-hidden="true">→</span>
+        <span class="leg-arrow" aria-hidden="true">·</span>
         <span class="leg-chip leg-warm"><i></i>Warm 3–6</span>
-        <span class="leg-arrow" aria-hidden="true">→</span>
+        <span class="leg-arrow" aria-hidden="true">·</span>
         <span class="leg-chip leg-hot"><i></i>Hot 1–2</span>
-        <span class="leg-arrow" aria-hidden="true">→</span>
+        <span class="leg-arrow" aria-hidden="true">·</span>
         <span class="leg-chip leg-exact"><i></i>Exact</span>
       </div>
       <div class="legend-dir" id="legend-dir">
-        <span><b>▲</b> toward Z</span>
+        <span><b>←</b> toward A</span>
         <span class="dot" aria-hidden="true">·</span>
-        <span><b>▼</b> toward A</span>
+        <span><b>→</b> toward Z</span>
       </div>
     </section>
 
@@ -124,21 +127,21 @@
           <p><strong>Exact (0)</strong> — Locked in!</p>
         </div>
         <div class="ex-item">
-          <span class="ex-tile is-hot">K<small class="pip">▲</small></span>
-          <p><strong>Hot (1–2)</strong> — 1–2 letters away (L or M).</p>
+          <span class="ex-tile is-hot">K<small class="pip is-right">→</small></span>
+          <p><strong>Hot (1–2)</strong> — 1–2 letters later (L or M).</p>
         </div>
         <div class="ex-item">
-          <span class="ex-tile is-warm">R<small class="pip">▼</small></span>
+          <span class="ex-tile is-warm">R<small class="pip is-left">←</small></span>
           <p><strong>Warm (3–6)</strong> — 3–6 letters earlier (L–O).</p>
         </div>
         <div class="ex-item">
-          <span class="ex-tile is-cold">B<small class="pip">▲</small></span>
-          <p><strong>Cold (7+)</strong> — Far away; jump toward Z.</p>
+          <span class="ex-tile is-cold">B<small class="pip is-right">→</small></span>
+          <p><strong>Cold (7+)</strong> — Far away; jump right toward Z.</p>
         </div>
       </div>
 
       <p class="dir-note">
-        <strong>▲</strong> target comes later (→ Z) · <strong>▼</strong> target comes earlier (→ A).
+        <strong>←</strong> target comes earlier (toward A) · <strong>→</strong> target comes later (toward Z) — matching the A–Z strip below.
         Tap any revealed tile anytime to see its exact range!
       </p>
 
@@ -152,7 +155,7 @@
         </label>
         <label class="toggle-row">
           <span>
-            <strong>Show direction arrows (▲ / ▼)</strong>
+            <strong>Show direction arrows (← / →)</strong>
             <small>Turn off for thermal-only Hard Mode</small>
           </span>
           <input type="checkbox" id="toggle-arrows" checked>

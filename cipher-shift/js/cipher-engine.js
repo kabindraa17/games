@@ -34,8 +34,8 @@ export class CipherEngine {
    *   3 - 6  -> warm  (Amber   #F59E0B)
    *   7+     -> cold  (Blue    #3B82F6)
    * Direction:
-   *   targetIndex > guessIndex -> 'up'   (▲ shift forward toward Z)
-   *   targetIndex < guessIndex -> 'down' (▼ shift back toward A)
+   *   targetIndex > guessIndex -> 'right' (→ shift forward toward Z)
+   *   targetIndex < guessIndex -> 'left'  (← shift back toward A)
    */
   static evaluateLetter(guessChar, targetChar) {
     const gIdx = guessChar.toUpperCase().charCodeAt(0) - 65;
@@ -48,15 +48,15 @@ export class CipherEngine {
     else if (distance <= 6) temp = 'warm';
 
     let direction = 'none';
-    if (tIdx > gIdx) direction = 'up';
-    else if (tIdx < gIdx) direction = 'down';
+    if (tIdx > gIdx) direction = 'right';
+    else if (tIdx < gIdx) direction = 'left';
 
     return {
       letter: guessChar.toUpperCase(),
       distance,
       temp,
       direction,
-      arrow: direction === 'up' ? '▲' : direction === 'down' ? '▼' : '',
+      arrow: direction === 'right' ? '→' : direction === 'left' ? '←' : '',
       emoji: TEMP_EMOJI[temp]
     };
   }
@@ -133,8 +133,8 @@ export class CipherEngine {
         if (cell.temp === 'cold' && d < 7) return false;
 
         if (useArrows) {
-          if (cell.direction === 'up' && tIdx <= gIdx) return false;
-          if (cell.direction === 'down' && tIdx >= gIdx) return false;
+          if (cell.direction === 'right' && tIdx <= gIdx) return false;
+          if (cell.direction === 'left' && tIdx >= gIdx) return false;
           if (cell.direction === 'none' && tIdx !== gIdx) return false;
         }
         return true;
@@ -175,8 +175,13 @@ export class CipherEngine {
     const tempNames = { hot: 'Hot (1–2)', warm: 'Warm (3–6)', cold: 'Cold (7+)' };
     const singleEval = [{ cells: Array.from({ length: WORD_LENGTH }, (_, i) => (i === colIndex ? cell : null)) }];
     const range = CipherEngine.getColumnDeduction(singleEval, colIndex, useArrows).rangeLabel;
-    const dirText = useArrows && cell.arrow ? ` ${cell.arrow}` : '';
-    return `Col ${colIndex + 1} · ${cell.letter} is ${tempNames[cell.temp]}${dirText} → ${range}`;
+    const dirLabel =
+      useArrows && cell.direction === 'left'
+        ? ' ← toward A'
+        : useArrows && cell.direction === 'right'
+          ? ' → toward Z'
+          : '';
+    return `Col ${colIndex + 1} · ${cell.letter} is ${tempNames[cell.temp]}${dirLabel} · ${range}`;
   }
 
   /**
@@ -226,11 +231,11 @@ export class CipherEngine {
   /**
    * Builds a spoiler-free emoji thermal grid for clipboard sharing.
    */
-  static buildShareText({ mode, puzzleNumber, evaluations, won }) {
+  static buildShareText({ mode, puzzleNumber, evaluations, won, categoryLabel }) {
     const header =
       mode === 'daily'
         ? `Cipher Shift #${puzzleNumber} — ${won ? evaluations.length : 'X'}/${MAX_ATTEMPTS}`
-        : `Cipher Shift (Practice) — ${won ? evaluations.length : 'X'}/${MAX_ATTEMPTS}`;
+        : `Cipher Shift (Practice${categoryLabel ? ` · ${categoryLabel}` : ''}) — ${won ? evaluations.length : 'X'}/${MAX_ATTEMPTS}`;
 
     const rows = evaluations.map(ev => ev.cells.map(c => c.emoji).join(''));
     return `${header}\n\n${rows.join('\n')}\n\nhttps://kabindraa17.github.io/games/cipher-shift/`;

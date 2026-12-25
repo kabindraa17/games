@@ -212,10 +212,16 @@ html, body {
 
 .cipher-row i small {
   position: absolute;
-  top: 3px;
+  top: 2px;
   right: 4px;
-  font-size: 8px;
-  opacity: 0.9;
+  font-size: 10px;
+  line-height: 1;
+  opacity: 0.95;
+}
+
+.cipher-row i small.p-left {
+  left: 4px;
+  right: auto;
 }
 
 .cipher-row .c-cold { background: #3B82F6; color: #FFFFFF; }

@@ -1,4 +1,5 @@
 // DOM rendering, staggered 3D flip animations, live A-Z column radar, tutorial coach, and modals.
+import { CATEGORIES } from './categories.js';
 import { CipherEngine, MAX_ATTEMPTS, WORD_LENGTH } from './cipher-engine.js';
 
 const KEYBOARD_ROWS = [
@@ -10,6 +11,11 @@ const KEYBOARD_ROWS = [
 const FLIP_STAGGER_MS = 120;
 const FLIP_MIDPOINT_MS = 230;
 
+const ARROW_SVG = {
+  left: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12.5 8H3.5M7.5 4L3.5 8l4 4"/></svg>',
+  right: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9M8.5 4l4 4-4 4"/></svg>'
+};
+
 export class GameUI {
   constructor() {
     this.el = {
@@ -18,6 +24,7 @@ export class GameUI {
       keyboard: document.getElementById('keyboard'),
       puzzleTag: document.getElementById('puzzle-tag'),
       modeTabs: [...document.querySelectorAll('.mode-tab')],
+      categoryBar: document.getElementById('category-bar'),
       muteBtn: document.getElementById('mute-btn'),
       rulesBtn: document.getElementById('rules-btn'),
       legendDir: document.getElementById('legend-dir'),
@@ -62,9 +69,30 @@ export class GameUI {
     this.columnRadar = true;
     this.inspectedTile = null;
 
+    this._buildCategoryBar();
     this._buildBoard();
     this._buildAlphaStrip();
     this._buildKeyboard();
+  }
+
+  _buildCategoryBar() {
+    for (const { id, label, icon } of CATEGORIES) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cat-chip';
+      btn.dataset.category = id;
+      btn.setAttribute('aria-pressed', 'false');
+      btn.innerHTML = `<span aria-hidden="true">${icon}</span>${label}`;
+      this.el.categoryBar.appendChild(btn);
+    }
+  }
+
+  setActiveCategory(activeId) {
+    for (const chip of this.el.categoryBar.children) {
+      const active = chip.dataset.category === activeId;
+      chip.setAttribute('aria-pressed', String(active));
+      if (active) chip.scrollIntoView({ block: 'nearest', inline: 'center' });
+    }
   }
 
   _buildBoard() {
@@ -160,24 +188,28 @@ export class GameUI {
         tile.querySelector('.tile-ghost').textContent = '';
         tile.querySelector('.tile-letter').textContent = '';
         const pip = tile.querySelector('.tile-pip');
-        pip.textContent = '';
+        pip.innerHTML = '';
+        pip.className = 'tile-pip';
+        delete pip.dataset.dir;
         pip.hidden = true;
       }
     }
   }
 
-  setModeHeader(mode, puzzleNumber) {
+  setModeHeader(mode, puzzleNumber, categoryLabel = '') {
     this.el.modeTabs.forEach(tab => {
       tab.setAttribute('aria-pressed', String(tab.dataset.mode === mode));
     });
 
     this.el.app.classList.toggle('is-tutorial', mode === 'tutorial');
+    this.el.app.classList.toggle('is-practice', mode === 'practice');
+    this.el.categoryBar.hidden = mode !== 'practice';
     this.el.puzzleTag.classList.remove('is-practice', 'is-tutorial');
 
     if (mode === 'daily') {
       this.el.puzzleTag.textContent = `DAILY #${puzzleNumber}`;
     } else if (mode === 'practice') {
-      this.el.puzzleTag.textContent = 'PRACTICE MODE';
+      this.el.puzzleTag.textContent = categoryLabel ? `PRACTICE · ${categoryLabel.toUpperCase()}` : 'PRACTICE MODE';
       this.el.puzzleTag.classList.add('is-practice');
     } else {
       this.el.puzzleTag.textContent = 'GUIDED TUTORIAL';
@@ -216,7 +248,7 @@ export class GameUI {
     for (let r = 0; r < MAX_ATTEMPTS; r++) {
       for (let c = 0; c < WORD_LENGTH; c++) {
         const pip = this.tiles[r][c].querySelector('.tile-pip');
-        if (pip.textContent) {
+        if (pip.dataset.dir) {
           pip.hidden = !effectiveArrows;
         }
       }
@@ -351,8 +383,19 @@ export class GameUI {
     tile.querySelector('.tile-ghost').textContent = '';
     tile.querySelector('.tile-letter').textContent = cell.letter;
     const pip = tile.querySelector('.tile-pip');
-    pip.textContent = cell.arrow;
-    pip.hidden = !cell.arrow || !this.showArrows;
+    if (cell.direction === 'left' || cell.direction === 'right') {
+      pip.dataset.dir = cell.direction;
+      pip.className = `tile-pip is-${cell.direction}`;
+      pip.innerHTML = ARROW_SVG[cell.direction];
+      pip.setAttribute('aria-label', cell.direction === 'left' ? 'Toward A' : 'Toward Z');
+      pip.hidden = !this.showArrows;
+    } else {
+      delete pip.dataset.dir;
+      pip.className = 'tile-pip';
+      pip.innerHTML = '';
+      pip.removeAttribute('aria-label');
+      pip.hidden = true;
+    }
   }
 
   _upgradeKeyTemp(letter, temp) {
@@ -441,7 +484,7 @@ export class GameUI {
       this.el.resultKicker.classList.remove('is-loss');
       this.el.resultHeading.textContent = 'You Mastered Cipher Shift!';
       this.el.resultNote.textContent =
-        'You practiced every clue type: Cold (7+), Warm (3–6), Hot (1–2), Exact (0), ▲/▼ arrows, ghost locks, and intersecting clues on the A–Z Radar.';
+        'You practiced every clue type: Cold (7+), Warm (3–6), Hot (1–2), Exact (0), ←/→ arrows, ghost locks, and intersecting clues on the A–Z Radar.';
       this.el.resultNote.hidden = false;
       this.el.resultStatsRow.hidden = true;
       this.el.shareBtn.hidden = true;
