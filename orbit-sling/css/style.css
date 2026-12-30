@@ -1,0 +1,10 @@
+:root {
+  --bg: #0c122c;
+  --panel: #1b2450;
+  --text: #f4f6ff;
+  --muted: #b3bddf;
+  --line: rgba(190, 205, 255, 0.24);
+  --accent: #ffb27a;
+  --on-accent: #35140a;
+  --star: #ffd65c;
+}

@@ -12,6 +12,16 @@ Live at https://kabindraa17.github.io/games/ · Portfolio at https://kabindraa17
    - Kuku Kube-style HSL color-perception challenge with Classic (60s countdown + `-3s` wrong-tap penalty) and Sudden Death modes, smooth grid (`2×2` → `8×8`) and lightness delta scaling, end-of-round reveal, time-weighted accuracy & Vision Rank stats, and Web Audio marimba chimes.
 3. **[Cipher Shift](https://kabindraa17.github.io/games/cipher-shift/)** (`cipher-shift/`)
    - Daily and Endless 5-letter word puzzle using alphabetical distance temperature (`Cold 7+`, `Warm 3–6`, `Hot 1–2`, `Exact`), directional shift clues (`←` toward A / `→` toward Z), seeded daily word selection, themed Practice categories (Animals, Food, Nature, People, Home, Music, Tech), staggered tile flips, Web Audio pings, and spoiler-free emoji sharing.
+4. **[Orbit Sling](https://kabindraa17.github.io/games/orbit-sling/)** (`orbit-sling/`)
+   - Gravity slingshot game with 20 levels: planets, repelling stars, black holes, moving planets and wormholes. Fixed-timestep physics, launch preview and last-flight trail. Gems collected are the level's stars.
+5. **[Frost Glide](https://kabindraa17.github.io/games/frost-glide/)** (`frost-glide/`)
+   - Ice-sliding puzzle with 30 levels: snow, open water, currents and tunnels. A breadth-first solver sets each level's par and powers the hint button.
+6. **[Neon Breaker](https://kabindraa17.github.io/games/neon-breaker/)** (`neon-breaker/`)
+   - Brick breaker with 20 levels, moving walls, explosive bricks, five power-ups and two boss fights. Lives kept are the level's stars.
+
+## Level-based games
+
+Orbit Sling, Frost Glide and Neon Breaker share `shared/`: `shell.js` (level select, HUD, pause and result panels, input, frame loop), `progress.js` (stars and unlocks in localStorage), `sound.js` and `shell.css`. Each game keeps its rules in a DOM-free module and its levels in `js/levels.js`. To add a level, append it there; for Frost Glide, set `par` to the length of `solve(parse(map))` from `engine.js`.
 
 ## Run locally
 

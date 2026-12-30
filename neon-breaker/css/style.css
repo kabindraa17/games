@@ -1,0 +1,19 @@
+:root {
+  --bg: #170f2b;
+  --panel: #2b1d4b;
+  --text: #f8f3ff;
+  --muted: #c3b5dd;
+  --line: rgba(220, 200, 255, 0.24);
+  --accent: #ffc94d;
+  --on-accent: #2a1238;
+  --star: #ffc94d;
+}
+.life {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-left: 5px;
+  border-radius: 50%;
+  background: var(--star-off);
+}
+.life.on { background: #fff4d6; }
