@@ -20,8 +20,8 @@ const art = `<svg viewBox="0 0 220 200">
 let game;
 const shell = createShell({
   title: 'Frost Glide',
-  tagline: 'One push and the penguin keeps sliding. Plan the stops, grab the fish, find the hole.',
-  storageKey: 'frost_glide_progress_v1',
+  tagline: 'Slide, shove and bridge your way across ice that will not hold you twice.',
+  storageKey: 'frost_glide_progress_v2',
   width: WIDTH,
   height: HEIGHT,
   levels: LEVELS,
@@ -32,6 +32,7 @@ const shell = createShell({
   ],
   how: [
     '<b>Swipe</b>, tap beside the penguin, or use the <b>arrow keys</b>. The penguin slides until a rock, snow or the edge stops it.',
+    'Slide into an <b>ice block</b> to knock it away. Knock it into water and it becomes a bridge. <b>Cracked ice</b> turns to water once you leave it.',
     'Collect <b>every fish</b> to open the exit hole, then slide into it.',
     'Three stars for matching <b>par</b>, the fewest moves possible. Two stars for up to three moves over.',
     'Undo as often as you like. A <b>hint</b> shows the next best move but limits the level to two stars.',

@@ -15,19 +15,19 @@ const art = `<svg viewBox="0 0 220 200">
 
 const shell = createShell({
   title: 'Neon Breaker',
-  tagline: 'Smash the wall, catch the power-ups, and take down two bosses with moods.',
-  storageKey: 'neon_breaker_progress_v1',
+  tagline: 'They are coming down. Bounce, chain and upgrade your way through before they cross the line.',
+  storageKey: 'neon_breaker_progress_v2',
   width: WIDTH,
   height: HEIGHT,
   levels: LEVELS,
   art,
   realtime: true,
   how: [
-    '<b>Slide</b> your finger or mouse to steer, or use <kbd>←</kbd> <kbd>→</kbd>. <b>Tap</b> or press <kbd>Space</kbd> to launch.',
-    'You have three lives per level. Every life you keep is a <b>star</b>.',
-    'Catch falling capsules: <b>W</b> wide paddle, <b>M</b> extra balls, <b>L</b> laser, <b>S</b> slow ball, <b>B</b> bottom shield.',
-    'If the last brick keeps dodging you for a while, your paddle picks up a free laser.',
-    'Shortcuts: <kbd>P</kbd> pause, <kbd>R</kbd> restart, <kbd>M</kbd> sound.'
+    '<b>Slide</b> your finger or mouse to steer, or use <kbd>←</kbd> <kbd>→</kbd>. Balls launch themselves and come back when dropped.',
+    'Anything that <b>crosses the line</b> costs a hull point. Every hull point you keep is a <b>star</b>.',
+    'Catch the blue <b>shards</b>. Fill the bar to pick one of three <b>upgrades</b>. They stack, so build around what you have.',
+    'Kills charge <b>Overdrive</b>. When the gauge under your paddle flashes, tap or press <kbd>Space</kbd>.',
+    'Clearing levels adds new upgrades to the mix. Shortcuts: <kbd>P</kbd> pause, <kbd>R</kbd> restart, <kbd>M</kbd> sound.'
   ]
 });
 shell.run(new BreakerGame(shell));

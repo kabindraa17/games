@@ -24,8 +24,9 @@ export class FrostGame {
     this.size = Math.min((WIDTH - 24) / w, (HEIGHT - 24) / h);
     this.ox = (WIDTH - this.size * w) / 2;
     this.oy = (HEIGHT - this.size * h) / 2;
-    this.pos = this.map.start;
-    this.mask = 0;
+    this.state = this.map.start;
+    this.cells = [...this.state.cells]; // what is drawn; catches up with state as moves animate
+    this.block = null; // a block in motion: { from, to, sunk, t }
     this.moves = 0;
     this.history = [];
     this.anim = null;
@@ -53,10 +54,10 @@ export class FrostGame {
 
   move(dir) {
     if (this.wonIn) return;
-    if (this.anim || this.splash) { this.queued = dir; return; }
+    if (this.anim || this.block || this.splash) { this.queued = dir; return; }
     this.hint = null;
     this.face = dir;
-    const s = slide(this.map, this.pos, this.mask, dir);
+    const s = slide(this.map, this.state, dir);
     if (s.result === 'blocked') {
       this.bump = 1;
       this.shell.sound.tone(150, { to: 110, dur: 0.08, type: 'triangle', vol: 0.15 });
@@ -64,17 +65,16 @@ export class FrostGame {
     }
     this.moves += 1;
     this._stat();
-    this.history.push({ pos: this.pos, mask: this.mask });
+    this.history.push(this.state);
     this.anim = { s, at: 0, k: 0 };
-    this.shell.sound.noise({ dur: Math.min(0.5, 0.08 * s.path.length), freq: 2600, vol: 0.1 });
+    if (s.path.length > 1) this.shell.sound.noise({ dur: Math.min(0.5, 0.08 * s.path.length), freq: 2600, vol: 0.1 });
   }
 
   undo() {
-    if (this.wonIn || this.anim || this.splash || !this.history.length) return;
+    if (this.wonIn || this.anim || this.block || this.splash || !this.history.length) return;
     // Undone moves come off the count, so experimenting is free.
-    const last = this.history.pop();
-    this.pos = last.pos;
-    this.mask = last.mask;
+    this.state = this.history.pop();
+    this.cells = [...this.state.cells];
     this.moves -= 1;
     this.hint = null;
     this.queued = null;
@@ -83,8 +83,8 @@ export class FrostGame {
   }
 
   showHint() {
-    if (this.wonIn || this.anim || this.splash) return;
-    const moves = solve(this.map, this.pos, this.mask);
+    if (this.wonIn || this.anim || this.block || this.splash) return;
+    const moves = solve(this.map, this.state);
     if (!moves) { this.shell.tip('No way out from here. Undo a move.'); return; }
     this.hint = moves[0];
     this.hinted = true;
@@ -105,7 +105,7 @@ export class FrostGame {
     if (type === 'up') {
       // A tap moves toward the side of the penguin you tapped.
       if (!this.swipe.used) {
-        const [px, py] = this._center(this.pos);
+        const [px, py] = this._center(this.state.pos);
         if (Math.hypot(p.x - px, p.y - py) > this.size * 0.5) this.move(toDir(p.x - px, p.y - py));
       }
       this.swipe = null;
@@ -154,6 +154,20 @@ export class FrostGame {
       if (this.splash.t > 0.6) { this.splash = null; this._runQueue(); }
       return;
     }
+    if (this.block) {
+      const b = this.block;
+      b.t += (dt * SPEED) / Math.max(1, b.steps);
+      if (b.t < 1) return;
+      this.block = null;
+      this.cells = [...this.state.cells];
+      if (b.sunk) {
+        sound.noise({ dur: 0.4, freq: 900, vol: 0.3 });
+        sound.tone(500, { to: 750, dur: 0.18, vol: 0.16, delay: 0.08 });
+        this._puff(b.to, '#ffffff', 18);
+      } else sound.tone(170, { to: 120, dur: 0.08, type: 'triangle', vol: 0.2 });
+      this._runQueue();
+      return;
+    }
     if (!this.anim) return;
 
     const a = this.anim;
@@ -164,15 +178,18 @@ export class FrostGame {
       if (path[a.k + 1].warp) a.at += 1;
       a.k += 1;
       const { i } = path[a.k];
-      const c = this.map.cells[i];
+      const left = path[a.k - 1].i;
+      if (this.cells[left] === '%') {
+        this.cells[left] = '~';
+        sound.noise({ dur: 0.12, freq: 5000, vol: 0.16 });
+        this._puff(left, '#ffffff', 5);
+      }
+      const c = this.cells[i];
       if (c === 'f') {
-        const bit = 1 << this.map.fish.indexOf(i);
-        if (!(this.mask & bit)) {
-          this.mask |= bit;
-          sound.tone(760, { to: 1140, dur: 0.12, vol: 0.22 });
-          this._puff(i, '#ff8a4c', 10);
-          if (this.mask === this.map.all) sound.tone(980, { to: 1480, dur: 0.22, vol: 0.18, delay: 0.1 });
-        }
+        this.cells[i] = '.';
+        sound.tone(760, { to: 1140, dur: 0.12, vol: 0.22 });
+        this._puff(i, '#ff8a4c', 10);
+        if (!this.cells.includes('f')) sound.tone(980, { to: 1480, dur: 0.22, vol: 0.18, delay: 0.1 });
       } else if (c === 'O' && !path[a.k].warp) sound.tone(700, { to: 260, dur: 0.18, vol: 0.18 });
     }
     if (a.at < path.length - 1) return;
@@ -184,19 +201,28 @@ export class FrostGame {
       this._puff(cell, '#ffffff', 22);
       this.splash = { t: 0, i: cell };
       this.history.pop();
-      this.mask = a.s.mask;
+      this.cells = [...this.state.cells];
       this.queued = null;
       this.shell.tip('Splash! Back to where you were.');
       return;
     }
-    this.pos = a.s.pos;
-    this.mask = a.s.mask;
-    if (a.s.result === 'exit') {
-      this.wonIn = 0.55;
-      this._puff(this.pos, '#ffffff', 26);
+    this.state = a.s.state;
+    if (a.s.push) {
+      const { from, to, sunk } = a.s.push;
+      this.cells[from] = '.';
+      const gap = Math.abs(to - from);
+      this.block = { from, to, sunk, t: 0, steps: gap >= this.map.w ? gap / this.map.w : gap };
+      sound.tone(260, { to: 160, dur: 0.1, type: 'square', vol: 0.1 });
+      this._puff(from, '#ffffff', 8);
       return;
     }
-    this._puff(this.pos, '#ffffff', 8);
+    this.cells = [...this.state.cells];
+    if (a.s.result === 'exit') {
+      this.wonIn = 0.55;
+      this._puff(this.state.pos, '#ffffff', 26);
+      return;
+    }
+    this._puff(this.state.pos, '#ffffff', 8);
     sound.tone(210, { to: 150, dur: 0.07, type: 'triangle', vol: 0.16 });
     this._runQueue();
   }
@@ -208,9 +234,9 @@ export class FrostGame {
   }
 
   // ---- Drawing ------------------------------------------------------------
-  _tile(ctx, c, i, t) {
+  _tile(ctx, c, i, t, at = this._center(i)) {
     const z = this.size;
-    const [x, y] = this._center(i);
+    const [x, y] = at;
     const still = this.shell.reduced;
     ctx.save();
     ctx.translate(x, y);
@@ -234,6 +260,30 @@ export class FrostGame {
       for (const [wy, s] of [[-7, 1], [7, -1]]) {
         ctx.beginPath(); ctx.moveTo(-11 + o * s, wy); ctx.quadraticCurveTo(-5 + o * s, wy - 5, o * s, wy); ctx.quadraticCurveTo(5 + o * s, wy + 5, 11 + o * s, wy); ctx.stroke();
       }
+    } else if (c === 'B') {
+      ctx.fillStyle = 'rgba(30,80,110,.25)';
+      ctx.beginPath(); ctx.roundRect(-20, -14, 42, 36, 8); ctx.fill();
+      ctx.fillStyle = '#4aa3cf';
+      ctx.beginPath(); ctx.roundRect(-21, -20, 42, 39, 7); ctx.fill();
+      ctx.fillStyle = '#a5e0f7';
+      ctx.beginPath(); ctx.roundRect(-21, -21, 42, 32, 7); ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-13, 2); ctx.lineTo(-3, -13); ctx.moveTo(-4, 3); ctx.lineTo(1, -4); ctx.stroke();
+    } else if (c === '%') {
+      ctx.fillStyle = '#b4dcec';
+      ctx.beginPath(); ctx.roundRect(-22, -22, 44, 44, 7); ctx.fill();
+      ctx.strokeStyle = '#3f8fb5';
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-20, -9); ctx.lineTo(-7, -4); ctx.lineTo(-1, -15); ctx.lineTo(4, -21);
+      ctx.moveTo(-7, -4); ctx.lineTo(-3, 8); ctx.lineTo(-12, 20);
+      ctx.moveTo(-3, 8); ctx.lineTo(9, 4); ctx.lineTo(20, 11);
+      ctx.moveTo(9, 4); ctx.lineTo(13, -8); ctx.lineTo(20, -11);
+      ctx.stroke();
     } else if (c === '*') {
       ctx.fillStyle = 'rgba(70,120,150,.2)';
       ctx.beginPath(); ctx.roundRect(-21, -19, 42, 42, 16); ctx.fill();
@@ -261,7 +311,7 @@ export class FrostGame {
       const a = still ? 0 : t * 2;
       ctx.beginPath(); ctx.arc(0, 1, 8, a, a + 3.8); ctx.stroke();
     } else if (c === 'E') {
-      const open = this.mask === this.map.all;
+      const open = !this.cells.includes('f');
       ctx.fillStyle = open ? '#0f9b76' : '#9db8c7';
       ctx.beginPath(); ctx.arc(0, 0, 21, 0, 7); ctx.fill();
       ctx.fillStyle = open ? '#063b34' : '#dbe8ef';
@@ -276,9 +326,9 @@ export class FrostGame {
         ctx.font = '700 15px system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(String(this.map.fish.length - this._fishCount()), 0, 2);
+        ctx.fillText(String(this.cells.filter(x => x === 'f').length), 0, 2);
       }
-    } else if (c === 'f' && !(this.mask & (1 << this.map.fish.indexOf(i)))) {
+    } else if (c === 'f') {
       ctx.translate(0, still ? 0 : Math.sin(t * 3 + i) * 2);
       ctx.fillStyle = '#f0672f';
       ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(17, -8); ctx.lineTo(17, 8); ctx.fill();
@@ -289,12 +339,6 @@ export class FrostGame {
       ctx.beginPath(); ctx.arc(-9, -2, 1.8, 0, 7); ctx.fill();
     }
     ctx.restore();
-  }
-
-  _fishCount() {
-    let n = 0;
-    for (let m = this.mask; m; m >>= 1) n += m & 1;
-    return n;
   }
 
   _penguin(ctx, x, y, dir, sliding, grow = 1) {
@@ -338,7 +382,8 @@ export class FrostGame {
   }
 
   render(ctx, t) {
-    const { w, h, cells } = this.map;
+    const { w, h } = this.map;
+    const { cells } = this;
     const z = this.size;
     ctx.clearRect(0, 0, WIDTH, HEIGHT);
     // The ice sheet, with a thick edge underneath.
@@ -353,8 +398,14 @@ export class FrostGame {
       ctx.beginPath(); ctx.roundRect(this.ox + x * z + 0.75, this.oy + y * z + 0.75, z - 1.5, z - 1.5, 7); ctx.fill();
     });
     cells.forEach((c, i) => this._tile(ctx, c, i, t));
+    if (this.block) {
+      const [ax, ay] = this._center(this.block.from);
+      const [bx, by] = this._center(this.block.to);
+      const f = Math.min(1, this.block.t);
+      this._tile(ctx, 'B', this.block.from, t, [ax + (bx - ax) * f, ay + (by - ay) * f]);
+    }
 
-    let [px, py] = this._center(this.pos);
+    let [px, py] = this._center(this.state.pos);
     if (this.anim) {
       const { path } = this.anim.s;
       const k = Math.min(this.anim.k, path.length - 1);

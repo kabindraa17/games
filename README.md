@@ -13,15 +13,15 @@ Live at https://kabindraa17.github.io/games/ · Portfolio at https://kabindraa17
 3. **[Cipher Shift](https://kabindraa17.github.io/games/cipher-shift/)** (`cipher-shift/`)
    - Daily and Endless 5-letter word puzzle using alphabetical distance temperature (`Cold 7+`, `Warm 3–6`, `Hot 1–2`, `Exact`), directional shift clues (`←` toward A / `→` toward Z), seeded daily word selection, themed Practice categories (Animals, Food, Nature, People, Home, Music, Tech), staggered tile flips, Web Audio pings, and spoiler-free emoji sharing.
 4. **[Orbit Sling](https://kabindraa17.github.io/games/orbit-sling/)** (`orbit-sling/`)
-   - Gravity slingshot game with 20 levels: planets, repelling stars, black holes, moving planets and wormholes. Fixed-timestep physics, launch preview and last-flight trail. Gems collected are the level's stars.
+   - Gravity slingshot game with 20 levels: planets, repelling stars, black holes, wormholes and orbiting mines. Limited-fuel thrusters steer in flight while time slows. Fixed-timestep physics, launch preview and last-flight trail. Gems collected are the level's stars.
 5. **[Frost Glide](https://kabindraa17.github.io/games/frost-glide/)** (`frost-glide/`)
-   - Ice-sliding puzzle with 30 levels: snow, open water, currents and tunnels. A breadth-first solver sets each level's par and powers the hint button.
+   - Ice-sliding puzzle with 30 levels: ice blocks that slide and bridge water, cracked ice, snow, currents and tunnels. A breadth-first solver sets each level's par and powers the hint button.
 6. **[Neon Breaker](https://kabindraa17.github.io/games/neon-breaker/)** (`neon-breaker/`)
-   - Brick breaker with 20 levels, moving walls, explosive bricks, five power-ups and two boss fights. Lives kept are the level's stars.
+   - Breakout crossed with a wave-survival roguelite, 20 levels. Critters descend toward the line and drop shards; shards buy stacking upgrades (13 of them, unlocked by clearing levels); kills charge Overdrive. Four boss fights and a step-sequenced soundtrack. Hull left is the level's stars.
 
 ## Level-based games
 
-Orbit Sling, Frost Glide and Neon Breaker share `shared/`: `shell.js` (level select, HUD, pause and result panels, input, frame loop), `progress.js` (stars and unlocks in localStorage), `sound.js` and `shell.css`. Each game keeps its rules in a DOM-free module and its levels in `js/levels.js`. To add a level, append it there; for Frost Glide, set `par` to the length of `solve(parse(map))` from `engine.js`.
+Orbit Sling, Frost Glide and Neon Breaker share `shared/`: `shell.js` (level select, HUD, pause and result panels, input, frame loop), `progress.js` (stars and unlocks in localStorage), `sound.js` and `shell.css`. Each game keeps its rules in a DOM-free module and its levels in `js/levels.js`. To add a level, append it there; for Frost Glide, set `par` to `solve(parse(map)).length` from `engine.js`.
 
 ## Run locally
 

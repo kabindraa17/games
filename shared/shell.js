@@ -72,6 +72,7 @@ export function createShell(cfg) {
           <div class="stars big" id="panel-stars" aria-hidden="true"></div>
           <h2 id="panel-title"></h2>
           <p id="panel-text"></p>
+          <div class="cards" id="panel-cards" hidden></div>
           <div class="panel-actions" id="panel-actions"></div>
         </div>
       </div>
@@ -85,6 +86,7 @@ export function createShell(cfg) {
   let playing = false;
   let paused = false;
   let panelOpen = false;
+  let choosing = null; // callback while a choice is on screen
   let scale = 1;
   let last = 0;
 
@@ -131,7 +133,9 @@ export function createShell(cfg) {
 
   const closePanel = () => {
     panelOpen = false;
+    choosing = null;
     $('panel-wrap').hidden = true;
+    $('panel-cards').hidden = true;
   };
 
   const goHome = () => {
@@ -164,6 +168,8 @@ export function createShell(cfg) {
 
   const openPanel = ({ title, text, starCount = null, actions }) => {
     panelOpen = true;
+    choosing = null;
+    $('panel-cards').hidden = true;
     $('panel-title').textContent = title;
     $('panel-text').textContent = text;
     $('panel-stars').hidden = starCount === null;
@@ -177,7 +183,7 @@ export function createShell(cfg) {
       return b;
     }));
     $('panel-wrap').hidden = false;
-    $('panel-actions').firstChild.focus({ preventScroll: true });
+    $('panel-actions').firstChild?.focus({ preventScroll: true });
   };
 
   const resume = () => {
@@ -224,6 +230,22 @@ export function createShell(cfg) {
         ]
       });
     },
+    // Stop the game and offer cards: [{ name, text, icon, tag }]. Calls done(index).
+    choose({ title, text, options, done }) {
+      openPanel({ title, text, actions: [] });
+      paused = true;
+      choosing = i => { resume(); done(i); };
+      $('panel-cards').hidden = false;
+      $('panel-cards').replaceChildren(...options.map((o, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'card';
+        b.innerHTML = `${o.icon}<span><b>${o.name}</b>${o.tag ? `<em>${o.tag}</em>` : ''}<small>${o.text}</small></span><kbd>${i + 1}</kbd>`;
+        b.addEventListener('click', () => choosing?.(i));
+        return b;
+      }));
+      $('panel-cards').firstChild.focus({ preventScroll: true });
+    },
     lose({ title, text }) {
       sound.lose();
       openPanel({ title, text, actions: [['Try again', () => start(level)], ['Levels', goHome]] });
@@ -256,6 +278,12 @@ export function createShell(cfg) {
     const k = e.key.toLowerCase();
     if (k === 'm') return toggleMute();
     if (k === 'r' && !e.repeat) return start(level);
+    if (choosing) {
+      const n = Number(k) - 1;
+      if (n >= 0 && n < $('panel-cards').children.length) choosing(n);
+      if (k === 'escape') goHome();
+      return;
+    }
     if (cfg.realtime && (k === 'p' || k === 'escape') && !e.repeat) {
       if (paused) resume(); else pause();
       return;

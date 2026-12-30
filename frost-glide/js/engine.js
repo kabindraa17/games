@@ -1,86 +1,102 @@
 // Sliding rules and solver. No DOM.
 //
 // Map characters:
-//   .  ice          #  rock (stops you)      *  snow (you stop on it)
-//   ~  open water   ^ v < >  ice current (turns you)
-//   O  tunnel (always a pair)    f  fish    S  start    E  exit hole
+//   .  ice          #  rock (stops you)          *  snow (you stop on it)
+//   ~  open water   B  ice block (push it)       %  cracked ice (gone once you leave it)
+//   ^ v < >  current (turns you)                 O  tunnel (always a pair)
+//   f  fish         S  start                     E  exit hole
+//
+// The board changes as you play, so a state is { cells, pos }: cells is a string with one
+// character per square. Fish vanish from it when taken, cracked ice turns to water, and a
+// block pushed into water fills it.
 export const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const TURNS = { '^': 'up', v: 'down', '<': 'left', '>': 'right' };
 
 export function parse(rows) {
-  const w = rows[0].length;
-  const h = rows.length;
-  const cells = rows.join('').split('');
-  const fish = [];
-  const tunnels = [];
-  let start = 0;
-  cells.forEach((c, i) => {
-    if (c === 'S') start = i;
-    if (c === 'f') fish.push(i);
-    if (c === 'O') tunnels.push(i);
-  });
-  return { w, h, cells, fish, tunnels, start, all: (1 << fish.length) - 1 };
+  const text = rows.join('');
+  const tunnels = [...text].flatMap((c, i) => (c === 'O' ? [i] : []));
+  return {
+    w: rows[0].length,
+    h: rows.length,
+    tunnels,
+    start: { cells: text.replace('S', '.'), pos: text.indexOf('S') }
+  };
 }
 
-// Slide from cell `pos` until something stops the penguin.
-// result: 'stop' | 'blocked' | 'exit' | 'splash'. path lists every cell visited, in order;
-// a tunnel adds { warp: true } on the cell where you come out.
-export function slide(map, pos, fishMask, dirName) {
+const put = (cells, i, c) => cells.slice(0, i) + c + cells.slice(i + 1);
+
+// Slide until something stops the penguin.
+// result: 'stop' | 'blocked' | 'exit' | 'splash'
+// path:   every square visited; `warp` marks coming out of a tunnel
+// push:   { from, to, sunk } when a block was knocked away
+export function slide(map, state, dirName) {
+  const { w, h } = map;
   let [dx, dy] = DIRS[dirName];
-  let mask = fishMask;
-  let x = pos % map.w;
-  let y = (pos - x) / map.w;
+  let { cells, pos } = state;
   const path = [{ i: pos }];
   const seen = new Set();
+  const blocked = { path: [path[0]], state, result: 'blocked', push: null };
+  const next = (i, sx, sy) => {
+    const x = (i % w) + sx;
+    const y = Math.floor(i / w) + sy;
+    return x < 0 || y < 0 || x >= w || y >= h ? -1 : y * w + x;
+  };
   for (;;) {
-    const nx = x + dx;
-    const ny = y + dy;
-    const out = nx < 0 || ny < 0 || nx >= map.w || ny >= map.h;
-    if (out || map.cells[ny * map.w + nx] === '#') {
-      return { path, pos: y * map.w + x, mask, result: path.length === 1 ? 'blocked' : 'stop' };
+    const i = next(pos, dx, dy);
+    const ahead = i < 0 ? '#' : cells[i];
+    if (ahead === 'B') {
+      let to = i;
+      let sunk = false;
+      for (let n = next(to, dx, dy); n >= 0; n = next(to, dx, dy)) {
+        if (cells[n] === '~') { to = n; sunk = true; break; }
+        if (cells[n] !== '.' || n === pos) break;
+        to = n;
+      }
+      if (to !== i) {
+        cells = put(put(cells, i, '.'), to, sunk ? '.' : 'B');
+        return { path, state: { cells, pos }, result: 'stop', push: { from: i, to, sunk } };
+      }
     }
-    x = nx;
-    y = ny;
-    let i = y * map.w + x;
+    if (ahead === '#' || ahead === 'B') {
+      return path.length === 1 ? blocked : { path, state: { cells, pos }, result: 'stop', push: null };
+    }
     const loop = `${i},${dx},${dy}`;
-    if (seen.has(loop)) return { path: [path[0]], pos, mask: fishMask, result: 'blocked' };
+    if (seen.has(loop)) return blocked;
     seen.add(loop);
+    if (cells[pos] === '%') cells = put(cells, pos, '~');
+    pos = i;
     path.push({ i });
-    const c = map.cells[i];
-    if (c === 'f') mask |= 1 << map.fish.indexOf(i);
-    else if (c === '~') return { path, pos, mask: fishMask, result: 'splash' };
-    else if (c === '*') return { path, pos: i, mask, result: 'stop' };
-    else if (c === 'E' && mask === map.all) return { path, pos: i, mask, result: 'exit' };
-    else if (TURNS[c]) [dx, dy] = DIRS[TURNS[c]];
-    else if (c === 'O') {
-      i = map.tunnels[0] === i ? map.tunnels[1] : map.tunnels[0];
-      x = i % map.w;
-      y = (i - x) / map.w;
-      path.push({ i, warp: true });
+    if (ahead === 'f') cells = put(cells, i, '.');
+    else if (ahead === '~') return { path, state, result: 'splash', push: null };
+    else if (ahead === '*') return { path, state: { cells, pos }, result: 'stop', push: null };
+    else if (ahead === 'E' && !cells.includes('f')) return { path, state: { cells, pos }, result: 'exit', push: null };
+    else if (TURNS[ahead]) [dx, dy] = DIRS[TURNS[ahead]];
+    else if (ahead === 'O') {
+      pos = map.tunnels[0] === i ? map.tunnels[1] : map.tunnels[0];
+      path.push({ i: pos, warp: true });
     }
   }
 }
 
-// Breadth-first search: the shortest list of moves to the exit, or null if stuck.
-export function solve(map, pos = map.start, mask = 0) {
-  const key = (p, m) => p * 256 + m;
-  const from = new Map([[key(pos, mask), null]]);
-  const queue = [[pos, mask]];
-  for (let q = 0; q < queue.length; q++) {
-    const [p, m] = queue[q];
+// Breadth-first search: the shortest list of moves to the exit, or null if there is none.
+export function solve(map, from = map.start, limit = 60000) {
+  const key = s => s.pos + s.cells;
+  const back = new Map([[key(from), null]]);
+  const queue = [from];
+  for (let q = 0; q < queue.length && q < limit; q++) {
+    const here = queue[q];
     for (const dir of Object.keys(DIRS)) {
-      const s = slide(map, p, m, dir);
+      const s = slide(map, here, dir);
       if (s.result === 'splash' || s.result === 'blocked') continue;
-      const k = key(s.pos, s.mask);
       if (s.result === 'exit') {
         const moves = [dir];
-        let step = from.get(key(p, m));
-        while (step) { moves.unshift(step.dir); step = from.get(step.prev); }
+        for (let b = back.get(key(here)); b; b = back.get(b.prev)) moves.unshift(b.dir);
         return moves;
       }
-      if (!from.has(k)) {
-        from.set(k, { dir, prev: key(p, m) });
-        queue.push([s.pos, s.mask]);
+      const k = key(s.state);
+      if (!back.has(k)) {
+        back.set(k, { dir, prev: key(here) });
+        queue.push(s.state);
       }
     }
   }

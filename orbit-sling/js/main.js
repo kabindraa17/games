@@ -13,19 +13,23 @@ const art = `<svg viewBox="0 0 220 200">
   <g transform="translate(34 168) rotate(-105)"><path d="M-10-9L2-3v6l-12 6 3-9z" fill="#ff6b5e"/><ellipse cx="2" rx="13" ry="6" fill="#fff"/><circle cx="6" r="2.6" fill="#2c4a8a"/></g>
 </svg>`;
 
+let game;
 const shell = createShell({
   title: 'Orbit Sling',
-  tagline: 'Fling a tiny probe past planets and let gravity do the steering.',
-  storageKey: 'orbit_sling_progress_v1',
+  tagline: 'Launch, ride the gravity, and burn your last drop of fuel to thread the gap.',
+  storageKey: 'orbit_sling_progress_v2',
   width: WIDTH,
   height: HEIGHT,
   levels: LEVELS,
   art,
+  tools: [{ label: 'Call back', key: 'x', run: () => game.recall() }],
   how: [
     '<b>Drag back and let go</b> anywhere on the screen, like a slingshot. A longer pull is a faster launch.',
     'Reach the <b>green gate</b> to clear the level. Each <b>gem</b> you collect on the way is a star.',
+    'In flight, <b>hold anywhere</b> to fire your thrusters toward that point. Time slows while they burn, and the ring around the probe is your <b>fuel</b>.',
     'You have unlimited launches, and your last flight stays on screen so you can correct it.',
-    'On a keyboard: <kbd>←</kbd> <kbd>→</kbd> aim, <kbd>↑</kbd> <kbd>↓</kbd> power, <kbd>Shift</kbd> for fine steps, <kbd>Space</kbd> to launch, <kbd>R</kbd> to restart.'
+    'On a keyboard: <kbd>←</kbd> <kbd>→</kbd> aim, <kbd>↑</kbd> <kbd>↓</kbd> power, <kbd>Shift</kbd> for fine steps, <kbd>Space</kbd> to launch. In flight, the arrow keys steer and <kbd>X</kbd> calls the probe back.'
   ]
 });
-shell.run(new OrbitGame(shell));
+game = new OrbitGame(shell);
+shell.run(game);

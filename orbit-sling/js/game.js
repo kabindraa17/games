@@ -1,9 +1,10 @@
 // Orbit Sling: aim, launch, and draw the flight.
 import { LEVELS } from './levels.js';
 import {
-  GEM_R, GOAL_R, HEIGHT, MAX_SPEED, MIN_SPEED, STEP, WIDTH, bodyAt, launch, step
+  FUEL, GEM_R, GOAL_R, HEIGHT, MAX_SPEED, MIN_SPEED, STEP, WIDTH, bodyAt, launch, step
 } from './physics.js';
 
+const SLOW = 0.38; // time scale while the thrusters fire
 const PULL = 2.6; // launch speed per pixel of drag
 const PREVIEW_TIME = 0.42;
 const PLANETS = [
@@ -12,6 +13,7 @@ const PLANETS = [
 const LOST = {
   crash: 'Crashed. Aim again.',
   hole: 'Swallowed by the black hole. Aim again.',
+  mine: 'Hit a mine. Aim again.',
   lost: 'Lost in deep space. Aim again.'
 };
 
@@ -30,6 +32,9 @@ export class OrbitGame {
     this.lastTrail = [];
     this.drag = null;
     this.keyAim = null;
+    this.steer = null; // pointer position while burning
+    this.steerKeys = new Set();
+    this.hum = 0;
     this.launches = 0;
     this.sparks = [];
     this.wonIn = 0;
@@ -68,7 +73,9 @@ export class OrbitGame {
     this.trail = [];
     this.launches += 1;
     this.acc = 0;
-    this.shell.tip('Tap to call the probe back.');
+    this.steer = null;
+    this.steerKeys.clear();
+    this.shell.tip(this.shell.level < 3 ? 'Hold anywhere to fire thrusters that way.' : '');
     this.shell.sound.tone(180, { to: 620, dur: 0.28, type: 'triangle', vol: 0.22 });
   }
 
@@ -80,10 +87,36 @@ export class OrbitGame {
     this._stat();
   }
 
+  recall() {
+    if (this.flight && !this.wonIn) this._endFlight('Called back. Aim again.');
+  }
+
+  // Unit vector for the thrusters, or null when they are off.
+  _burn() {
+    const f = this.flight;
+    if (!f || f.fuel <= 0) return null;
+    let dx = 0;
+    let dy = 0;
+    if (this.steer) {
+      dx = this.steer.x - f.x;
+      dy = this.steer.y - f.y;
+    } else {
+      dx = (this.steerKeys.has('ArrowRight') ? 1 : 0) - (this.steerKeys.has('ArrowLeft') ? 1 : 0);
+      dy = (this.steerKeys.has('ArrowDown') ? 1 : 0) - (this.steerKeys.has('ArrowUp') ? 1 : 0);
+    }
+    const d = Math.hypot(dx, dy);
+    return d > 0.5 ? [dx / d, dy / d] : null;
+  }
+
   pointer(type, p) {
     if (this.wonIn) return;
+    if (this.flight) {
+      if (type === 'down') this.steer = { x: p.x, y: p.y };
+      else if (type === 'move' && this.steer) this.steer = { x: p.x, y: p.y };
+      else if (type !== 'move') this.steer = null;
+      return;
+    }
     if (type === 'down') {
-      if (this.flight) { this._endFlight('Called back. Aim again.'); return; }
       this.keyAim = null;
       this.drag = { x0: p.x, y0: p.y, x: p.x, y: p.y };
     } else if (type === 'move' && this.drag) {
@@ -98,10 +131,12 @@ export class OrbitGame {
 
   key(e, down) {
     const k = e.key;
-    if (!down || this.wonIn) return false;
+    if (!down) { this.steerKeys.delete(k); return false; }
+    if (this.wonIn) return false;
+    if (this.flight && k.startsWith('Arrow')) { this.steerKeys.add(k); return true; }
     if (k === ' ' || k === 'Enter') {
       if (e.repeat) return true;
-      if (this.flight) this._endFlight('Called back. Aim again.');
+      if (this.flight) this.recall();
       else if (this.keyAim) this._fire();
       else this.keyAim = { angle: -Math.PI / 2, v: 200 };
       return true;
@@ -145,10 +180,17 @@ export class OrbitGame {
 
     const f = this.flight;
     const { sound } = this.shell;
-    this.acc += dt;
+    const burn = this._burn();
+    this.acc += dt * (burn ? SLOW : 1);
+    if (burn) {
+      if ((this.hum -= dt) <= 0) { this.hum = 0.07; sound.noise({ dur: 0.1, freq: 520, vol: 0.12 }); }
+      if (!this.shell.reduced) {
+        this.sparks.push({ x: f.x - burn[0] * 9, y: f.y - burn[1] * 9, vx: -burn[0] * 130 + (Math.random() - 0.5) * 60, vy: -burn[1] * 130 + (Math.random() - 0.5) * 60, life: 0.4, color: '#ffb347' });
+      }
+    }
     while (this.acc >= STEP && !f.result) {
       this.acc -= STEP;
-      step(f, this.level);
+      step(f, this.level, burn);
       if (f.event === 'gem') {
         const got = f.gems.filter(Boolean).length;
         sound.tone(620 + got * 160, { to: 900 + got * 160, dur: 0.16, vol: 0.25 });
@@ -164,7 +206,7 @@ export class OrbitGame {
       this._burst(f.x, f.y, '#7df0c8', 40);
       this.wonIn = 0.7;
     } else if (f.result) {
-      if (f.result === 'crash') { sound.noise({ dur: 0.35, freq: 700 }); this._burst(f.x, f.y, '#ff9a6b', 26); }
+      if (f.result === 'crash' || f.result === 'mine') { sound.noise({ dur: 0.35, freq: 700 }); this._burst(f.x, f.y, '#ff9a6b', 26); }
       else if (f.result === 'hole') sound.tone(300, { to: 40, dur: 0.6, type: 'sawtooth', vol: 0.12 });
       else sound.tone(260, { to: 150, dur: 0.35, vol: 0.18 });
       this._endFlight(this.launches >= 6 && f.result === 'lost'
@@ -188,6 +230,19 @@ export class OrbitGame {
     ctx.setLineDash([]);
   }
 
+  _mine(ctx, b, t, p) {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(this.shell.reduced ? 0 : t);
+    ctx.fillStyle = '#d6dcf5';
+    for (let k = 0; k < 8; k++) { ctx.rotate(Math.PI / 4); ctx.beginPath(); ctx.moveTo(-3, -b.r + 2); ctx.lineTo(0, -b.r - 5); ctx.lineTo(3, -b.r + 2); ctx.fill(); }
+    ctx.fillStyle = '#48527e';
+    ctx.beginPath(); ctx.arc(0, 0, b.r, 0, 7); ctx.fill();
+    ctx.fillStyle = Math.sin(t * 7) > 0 ? '#ff4d5e' : '#7d2b3d';
+    ctx.beginPath(); ctx.arc(0, 0, b.r * 0.45, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+
   _body(ctx, b, i, t, flightTime) {
     const p = bodyAt(b, flightTime);
     if (b.orbit) {
@@ -197,6 +252,7 @@ export class OrbitGame {
       ctx.arc(b.orbit.cx, b.orbit.cy, b.orbit.r, 0, 7);
       ctx.stroke();
     }
+    if (b.kind === 'mine') { this._mine(ctx, b, t, p); return; }
     // Rings drift inward for pull and outward for push.
     const dir = b.kind === 'star' ? 1 : -1;
     for (let k = 0; k < 3; k++) {
@@ -320,7 +376,23 @@ export class OrbitGame {
 
     const [sx, sy] = l.start;
     if (f) {
-      if (!f.result) this._ship(ctx, f.x, f.y, Math.atan2(f.vy, f.vx), true);
+      if (!f.result) {
+        const burn = this._burn();
+        if (burn) {
+          ctx.strokeStyle = 'rgba(255,179,71,.55)';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 6]);
+          ctx.beginPath(); ctx.moveTo(f.x + burn[0] * 16, f.y + burn[1] * 16); ctx.lineTo(f.x + burn[0] * 62, f.y + burn[1] * 62); ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        // Fuel ring
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(255,255,255,.16)';
+        ctx.beginPath(); ctx.arc(f.x, f.y, 19, 0, 7); ctx.stroke();
+        ctx.strokeStyle = f.fuel < 0.3 ? '#ff6b5e' : '#ffb347';
+        ctx.beginPath(); ctx.arc(f.x, f.y, 19, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (f.fuel / FUEL)); ctx.stroke();
+        this._ship(ctx, f.x, f.y, Math.atan2(f.vy, f.vx), true);
+      }
     } else {
       ctx.strokeStyle = 'rgba(255,255,255,.3)';
       ctx.lineWidth = 1.5;

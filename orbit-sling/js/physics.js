@@ -11,8 +11,12 @@ export const GOAL_R = 22;
 const MARGIN = 90;
 const MAX_TIME = 14;
 
-// Body kinds: planet (pulls), hole (pulls hard, swallows), star (pushes away).
-const DENSITY = { planet: 2600, hole: 11000, star: -2200 };
+// Thrusters: seconds of burn per flight, and how hard they push.
+export const FUEL = 1;
+const THRUST = 560;
+
+// Body kinds: planet (pulls), hole (pulls hard, swallows), star (pushes away), mine (no pull).
+const DENSITY = { planet: 2600, hole: 11000, star: -2200, mine: 0 };
 
 // Where a body is at flight time t. Moving bodies wait at t = 0 until launch.
 export function bodyAt(b, t) {
@@ -24,7 +28,7 @@ export function bodyAt(b, t) {
 
 export function launch(level, vx, vy) {
   return {
-    x: level.start[0], y: level.start[1], vx, vy, t: 0,
+    x: level.start[0], y: level.start[1], vx, vy, t: 0, fuel: FUEL,
     gems: level.gems.map(() => false), warped: false, result: null, event: null
   };
 }
@@ -35,11 +39,16 @@ const hitsWall = (s, [x, y, w, h]) => {
   return dx * dx + dy * dy < SHIP_R * SHIP_R;
 };
 
-// Advance one STEP. Sets s.result to 'goal' | 'crash' | 'hole' | 'lost' when it ends.
-export function step(s, level) {
+// Advance one STEP. burn is an optional unit vector [x, y] for the thrusters. Sets s.result to 'goal' | 'crash' | 'hole' | 'mine' | 'lost' when it ends.
+export function step(s, level, burn = null) {
   s.event = null;
   let ax = 0;
   let ay = 0;
+  if (burn && s.fuel > 0) {
+    ax = burn[0] * THRUST;
+    ay = burn[1] * THRUST;
+    s.fuel = Math.max(0, s.fuel - STEP);
+  }
   for (const b of level.bodies) {
     const p = bodyAt(b, s.t);
     const dx = p.x - s.x;
@@ -47,7 +56,7 @@ export function step(s, level) {
     const d2 = dx * dx + dy * dy;
     const d = Math.sqrt(d2);
     if (d < b.r + SHIP_R * 0.7) {
-      s.result = b.kind === 'hole' ? 'hole' : 'crash';
+      s.result = b.kind === 'planet' || b.kind === 'star' ? 'crash' : b.kind;
       return s;
     }
     const a = (DENSITY[b.kind] * b.r * b.r) / Math.max(d2, 400);
